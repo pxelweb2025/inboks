@@ -1,7 +1,7 @@
 // The scheduled news collector. Runs every 5 minutes and handles a small batch of
 // sources each time, so it stays inside Cloudflare's free-plan limits.
 import { SOURCES, MAX_AGE_DAYS } from './config.js';
-import { parseXmlFeed, parseWpJson, looksLikeFeed, feedLinksFromHtml, FALLBACK_PATHS, WP_API_PATH } from './feed.js';
+import { parseXmlFeed, parseWpJson, parsePage, looksLikeFeed, feedLinksFromHtml, FALLBACK_PATHS, WP_API_PATH } from './feed.js';
 import { assess } from './classify.js';
 import { cleanSummary, normalizeUrl, titleKey, truncate } from './text.js';
 
@@ -11,12 +11,16 @@ const BATCH_SUBREQUESTS = 40;     // free plan allows 50 outbound requests per r
 const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 const RECHECK_OK = 45 * MIN;
 const RECHECK_NOFEED = 7 * DAY;
+const BY_ID = Object.fromEntries(SOURCES.map((s) => [s.id, s]));
 
 export async function collect(env, { now = Date.now(), force = false } = {}) {
   const db = env.DB;
   const log = [];
   const hasSources = await db.prepare('SELECT COUNT(*) AS n FROM sources').first('n');
-  if (!hasSources || force || new Date(now).getUTCMinutes() < 5) await syncSources(db);
+  if (!hasSources || force || new Date(now).getUTCMinutes() < 5) {
+    await syncSources(db);
+    await reassess(db, now);
+  }
 
   const due = await db.prepare(`
     SELECT * FROM sources
@@ -49,7 +53,7 @@ export async function collect(env, { now = Date.now(), force = false } = {}) {
 // Copies the source list from config.js into the database.
 export async function syncSources(db) {
   const stmts = SOURCES.map((s) => {
-    let feed = s.feed || null, type = s.feed ? 'rss' : null, status = null;
+    let feed = s.feed || (s.page ? s.page.url : null), type = s.feed ? 'rss' : (s.page ? 'page' : null), status = null;
     if (s.channel !== undefined) {
       if (s.channel) { feed = `https://www.youtube.com/feeds/videos.xml?channel_id=${s.channel}`; type = 'youtube'; }
       else status = 'needs_id';
@@ -62,13 +66,31 @@ export async function syncSources(db) {
         name=?2, homepage=?3, category=?4, filter=?5, corporate=?6, note=?10,
         feed_url = COALESCE(?7, CASE WHEN sources.feed_type = 'youtube' THEN NULL ELSE sources.feed_url END),
         feed_type = COALESCE(?8, CASE WHEN sources.feed_type = 'youtube' THEN NULL ELSE sources.feed_type END),
+        last_checked = CASE WHEN ?7 IS NOT NULL AND sources.feed_url IS NOT ?7 THEN 0 ELSE sources.last_checked END,
         status = CASE
           WHEN ?9 IS NOT NULL THEN ?9
+          WHEN ?7 IS NOT NULL AND sources.feed_url IS NOT ?7 THEN 'new'
           WHEN sources.status IN ('disabled','needs_id') THEN 'new'
           ELSE sources.status END`)
       .bind(s.id, s.name, s.homepage, s.category, s.filter, s.corporate ? 1 : 0, feed, type, status, s.disabled || null);
   });
+  // Remove sources that were taken out of config.js
+  const ids = SOURCES.map((s) => s.id);
+  stmts.push(db.prepare(`DELETE FROM sources WHERE id NOT IN (${ids.map(() => '?').join(',')})`).bind(...ids));
   await db.batch(stmts);
+}
+
+// Re-applies the current relevance rules to recent stories, so rule changes also
+// clean up stories collected earlier.
+export async function reassess(db, now) {
+  const rows = (await db.prepare(`SELECT st.id, st.title, st.summary, so.category, so.filter, so.corporate
+    FROM stories st JOIN sources so ON so.id = st.source_id WHERE st.collected > ?`).bind(now - 30 * DAY).all()).results || [];
+  const drop = rows.filter((r) => !assess(r, r).keep).map((r) => r.id);
+  for (let i = 0; i < drop.length; i += 50) {
+    const chunk = drop.slice(i, i + 50);
+    await db.prepare(`DELETE FROM stories WHERE id IN (${chunk.map(() => '?').join(',')})`).bind(...chunk).run();
+  }
+  return drop.length;
 }
 
 async function get(url, budget, accept) {
@@ -139,15 +161,24 @@ async function processSource(db, src, budget, now) {
     }
     await db.prepare('UPDATE sources SET feed_url=?, feed_type=? WHERE id=?').bind(found.url, found.type, src.id).run();
   } else {
-    const res = await get(src.feed_url, budget, src.feed_type === 'wp' ? 'application/json' : undefined);
-    if (!res.ok) throw new Error(`Feed returned HTTP ${res.status}`);
+    const accept = src.feed_type === 'wp' ? 'application/json' : src.feed_type === 'page' ? 'text/html' : undefined;
+    const res = await get(src.feed_url, budget, accept);
+    if (!res.ok) throw new Error(`${src.feed_type === 'page' ? 'News page' : 'Feed'} returned HTTP ${res.status}`);
     found = src.feed_type === 'wp'
       ? { type: 'wp', json: await res.json() }
-      : { type: src.feed_type, body: await res.text() };
+      : { type: src.feed_type, body: await res.text(), url: res.url || src.feed_url };
   }
 
-  const items = found.type === 'wp' ? parseWpJson(found.json) : parseXmlFeed(found.body || '');
-  if (!items.length && found.type !== 'wp' && !looksLikeFeed(found.body || '')) throw new Error('Response was not a feed');
+  let items;
+  if (found.type === 'page') {
+    const cfg = BY_ID[src.id]?.page;
+    if (!cfg) throw new Error('Page reader settings missing in config.js');
+    items = parsePage(found.body || '', found.url, cfg.match);
+    if (!items.length) throw new Error('No matching story links found on the news page (the site layout may have changed)');
+  } else {
+    items = found.type === 'wp' ? parseWpJson(found.json) : parseXmlFeed(found.body || '');
+    if (!items.length && found.type !== 'wp' && !looksLikeFeed(found.body || '')) throw new Error('Response was not a feed');
+  }
 
   const added = await saveItems(db, src, items, now);
   await db.prepare(`UPDATE sources SET status='ok', error=NULL, last_checked=?, last_ok=?, fail_count=0 WHERE id=?`)
@@ -161,7 +192,11 @@ export function prepareItems(src, items, now) {
   for (const it of items) {
     const url = normalizeUrl(it.link, src.homepage);
     if (!url) continue;
-    const published = it.date && it.date <= now + 2 * DAY ? Math.min(it.date, now) : now;
+    // Undated links from a news page: on the first visit, file them as older items so
+    // they don't crowd the top of the homepage; later new links are dated when first seen.
+    const firstVisit = !src.last_ok;
+    const published = it.date && it.date <= now + 2 * DAY ? Math.min(it.date, now)
+      : firstVisit ? now - 45 * DAY - (it.order || 0) * HOUR : now;
     if (published < oldest) continue;
     const title = truncate(it.title, 220);
     const summary = cleanSummary(it.summary, title);

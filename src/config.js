@@ -34,17 +34,23 @@ export const SOURCES = [
   S('cao', 'Condominium Authority of Ontario', 'https://www.condoauthorityontario.ca', 'governance', 'all'),
   S('cat', 'Condominium Authority Tribunal (CanLII)', 'https://www.canlii.org/en/on/oncat/', 'governance', 'all',
     { disabled: 'CanLII does not allow automated collection without an API key. Request one at canlii.org, then enable.' }),
-  S('cmrao', 'CMRAO', 'https://www.cmrao.ca', 'regulation', 'all'),
+  S('cmrao', 'CMRAO', 'https://www.cmrao.ca', 'regulation', 'all',
+    { disabled: 'CMRAO blocks automated readers. Their updates usually also appear via CCI, ACMO and the law firms.' }),
   S('elaws', 'Ontario e-Laws', 'https://www.ontario.ca/laws', 'regulation', 'condo',
     { disabled: 'e-Laws has no news feed. Changes are covered through the Regulatory Registry and Ontario Newsroom.' }),
-  S('orr', 'Ontario Regulatory Registry', 'https://www.ontariocanada.com/registry/', 'regulation', 'condo'),
-  S('tarion', 'Tarion', 'https://www.tarion.com', 'regulation', 'topic'),
+  S('orr', 'Ontario Regulatory Registry', 'https://www.ontariocanada.com/registry/', 'regulation', 'condo',
+    { disabled: 'The Registry only works in a full browser (no feed). Condo regulation changes are covered by the ministry feeds and law firms.' }),
+  S('tarion', 'Tarion', 'https://www.tarion.com', 'regulation', 'all',
+    { page: { url: 'https://www.tarion.com/newsroom', match: '^/media/[a-z0-9-]{8,}$' } }),
   S('hcra', 'Home Construction Regulatory Authority', 'https://www.hcraontario.ca', 'regulation', 'topic'),
   S('tssa', 'Technical Standards and Safety Authority', 'https://www.tssa.org', 'regulation', 'topic'),
   S('esa', 'Electrical Safety Authority', 'https://esasafe.com', 'regulation', 'topic'),
   S('ohrc', 'Ontario Human Rights Commission', 'https://www.ohrc.on.ca', 'governance', 'condo'),
   S('toronto', 'City of Toronto', 'https://www.toronto.ca', 'regulation', 'condo'),
-  S('onnews', 'Ontario Newsroom', 'https://news.ontario.ca', 'regulation', 'condo'),
+  S('onnews-mpbsdp', 'Ontario Newsroom — Public and Business Service Delivery', 'https://news.ontario.ca/mpbsdp/en', 'regulation', 'condo',
+    { feed: 'https://news.ontario.ca/mpbsdp/en/rss/news.rss' }),
+  S('onnews-mmah', 'Ontario Newsroom — Municipal Affairs and Housing', 'https://news.ontario.ca/mmah/en', 'regulation', 'condo',
+    { feed: 'https://news.ontario.ca/mmah/en/rss/news.rss' }),
 
   // 3. Condominium law firms
   S('lash', 'Lash Condo Law', 'https://www.lashcondolaw.com', 'governance', 'all'),
@@ -62,13 +68,22 @@ export const SOURCES = [
   S('finedeo', 'Fine & Deo', 'https://www.finedeo.com', 'governance', 'all'),
 
   // 4. Associations and industry publications
-  S('acmo', 'ACMO — Condominium Manager', 'https://acmo.org', 'management', 'all'),
-  S('cci', 'Canadian Condominium Institute', 'https://cci.ca', 'management', 'all'),
-  S('ccito', 'CCI Toronto — Condovoice', 'https://ccitoronto.org', 'management', 'all'),
-  S('ccieo', 'CCI Eastern Ontario', 'https://cci-easternontario.ca', 'management', 'all'),
-  S('ccigr', 'CCI Grand River', 'https://cci-grc.ca', 'management', 'all'),
-  S('ccihur', 'CCI Huronia', 'https://ccihuronia.com', 'management', 'all'),
-  S('ccilon', 'CCI London', 'https://ccilondon.ca', 'management', 'all'),
+  S('acmo', 'ACMO — Condominium Manager magazine', 'https://acmo.org/publications/cm-magazine', 'management', 'all',
+    { page: { url: 'https://acmo.org/publications/cm-magazine', match: '^/publications/cm-magazine/article/\\d+$' } }),
+  S('acmo-news', 'ACMO — News', 'https://acmo.org/news', 'management', 'all',
+    { page: { url: 'https://acmo.org/news', match: '^/news/view/[a-z0-9-]+$' } }),
+  S('cci', 'Canadian Condominium Institute', 'https://cci.ca', 'management', 'all',
+    { page: { url: 'https://cci.ca/news', match: '^/news/view/[a-z0-9-]+$' } }),
+  S('ccito', 'CCI Toronto & Area', 'https://ccitoronto.ca', 'management', 'all',
+    { page: { url: 'https://ccitoronto.ca/news', match: '^/news/view/[a-z0-9-]+$' } }),
+  S('ccieo', 'CCI Eastern Ontario', 'https://cci-easternontario.ca', 'management', 'all',
+    { page: { url: 'https://cci-easternontario.ca/news', match: '^/news/view/[a-z0-9-]+$' } }),
+  S('ccigr', 'CCI Grand River', 'https://cci-grc.ca', 'management', 'all',
+    { disabled: 'The chapter blog has not been updated since 2023. Its podcast is collected through Condos Unplugged videos.' }),
+  S('ccihur', 'CCI Huronia', 'https://ccihuronia.com', 'management', 'all',
+    { page: { url: 'https://ccihuronia.com/news', match: '^/news/view/[a-z0-9-]+$' } }),
+  S('ccilon', 'CCI London', 'https://ccilondon.ca', 'management', 'all',
+    { page: { url: 'https://ccilondon.ca/news', match: '^/news/view/[a-z0-9-]+$' } }),
   S('condobiz', 'CondoBusiness (REMI Network)', 'https://www.reminetwork.com/condobusiness/', 'management', 'all'),
   S('cpm', 'Canadian Property Management', 'https://www.reminetwork.com/canadian-property-management/', 'management', 'topic'),
   S('cfmd', 'Canadian Facility Management & Design', 'https://www.reminetwork.com/canadian-facility-management-design/', 'management', 'topic'),
@@ -118,8 +133,10 @@ export const SOURCES = [
   S('trreb', 'Toronto Regional Real Estate Board', 'https://trreb.ca', 'market', 'topic'),
   S('urbanation', 'Urbanation', 'https://www.urbanation.ca', 'market', 'all'),
   S('cmhc', 'CMHC', 'https://www.cmhc-schl.gc.ca', 'market', 'topic'),
-  S('statcan', 'Statistics Canada', 'https://www.statcan.gc.ca', 'market', 'topic',
-    { feed: 'https://www150.statcan.gc.ca/n1/dai-quo/ssi/homepage/rss/rss-eng.xml' }),
+  S('statcan-housing', 'Statistics Canada — Housing', 'https://www150.statcan.gc.ca/n1/dai-quo/index-eng.htm', 'market', 'all',
+    { feed: 'https://www150.statcan.gc.ca/n1/rss/dai-quo/46-eng.atom' }),
+  S('statcan-construction', 'Statistics Canada — Construction', 'https://www150.statcan.gc.ca/n1/dai-quo/index-eng.htm', 'market', 'topic',
+    { feed: 'https://www150.statcan.gc.ca/n1/rss/dai-quo/34-eng.atom' }),
   S('boc', 'Bank of Canada', 'https://www.bankofcanada.ca', 'market', 'topic'),
   S('crea', 'Canadian Real Estate Association', 'https://www.crea.ca', 'market', 'topic'),
   S('orea', 'Ontario Real Estate Association', 'https://www.orea.com', 'market', 'topic'),
@@ -155,7 +172,7 @@ export const SOURCES = [
 // Terms that show a story concerns condominiums.
 export const CONDO_TERMS = [
   'condominium', 'condo', 'condos', 'strata', 'common element', 'common elements', 'reserve fund',
-  'board of directors', 'agm', 'annual general meeting', 'owners meeting', "owners' meeting", 'owners’ meeting',
+  'owners meeting', "owners' meeting", 'owners’ meeting',
   'property manager', 'property management', 'condominium act', 'condominium authority', 'cat decision',
   'chargeback', 'condo board', 'unit owner', 'unit owners', 'declaration and by-laws', 'status certificate',
   'tarion', 'multi-residential', 'high-rise', 'highrise', 'mid-rise', 'residential tower',
@@ -187,6 +204,25 @@ export const EXCLUDE_TERMS = [
   'careers at', 'film, television', 'food services and drinking places', 'amusement and recreation',
   'accounting services, 20', 'employment services, 20', 'surveying and mapping', 'trade of culture',
   'film and video', 'prepared food and beverage',
+  // Round-ups and filler posts
+  "this week's top stories", 'this week’s top stories', 'top stories this week', 'photo of the day', 'week in review',
+  'weekly roundup', 'weekly round-up', 'contest winner', 'giveaway', 'sponsored content', 'sponsorship opportunities',
+  'golf tournament', 'holiday luncheon', 'call for nominations', 'announcing the passing',
+];
+
+// Stories about places outside Ontario are dropped unless they also mention Ontario.
+export const OTHER_REGIONS = [
+  'british columbia', 'vancouver', 'victoria, b.c', 'kelowna', 'alberta', 'edmonton', 'calgary', 'saskatchewan', 'regina',
+  'saskatoon', 'manitoba', 'winnipeg', 'quebec', 'québec', 'montreal', 'montréal', 'nova scotia', 'halifax', 'new brunswick',
+  'newfoundland', 'prince edward island', 'yukon', 'northwest territories', 'nunavut', 'florida', 'new york', 'california',
+  'texas', 'u.s.', 'united states', 'australia', 'united kingdom', 'london, u.k', 'dubai',
+];
+export const ONTARIO_TERMS = [
+  'ontario', 'toronto', 'gta', 'ottawa', 'mississauga', 'brampton', 'hamilton', 'markham', 'vaughan', 'oakville',
+  'burlington', 'kitchener', 'waterloo', 'guelph', 'london, ont', 'london, ontario', 'barrie', 'kingston', 'oshawa', 'whitby',
+  'durham', 'york region', 'peel', 'halton', 'niagara', 'windsor', 'sudbury', 'thunder bay', 'etobicoke', 'scarborough',
+  'north york', 'richmond hill', 'pickering', 'ajax', 'milton', 'collingwood', 'muskoka', 'huronia', 'canada', 'canadian',
+  'national',
 ];
 
 // Ignore items older than this when first collected.

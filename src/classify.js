@@ -1,12 +1,15 @@
 // Decides whether a story belongs on Inboks and how prominent it should be.
-import { CONDO_TERMS, PRIORITY_TERMS, EXCLUDE_TERMS } from './config.js';
+import { CONDO_TERMS, PRIORITY_TERMS, EXCLUDE_TERMS, OTHER_REGIONS, ONTARIO_TERMS } from './config.js';
 
 const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const whole = (terms) => new RegExp(`\\b(?:${terms.map(esc).join('|')})\\b`, 'gi');
-const prefix = (terms) => new RegExp(`\\b(?:${terms.map(esc).join('|')})`, 'gi');
+// Lookarounds instead of \b so terms ending in punctuation ("u.s.") still match
+const whole = (terms) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${terms.map(esc).join('|')})(?![\\p{L}\\p{N}])`, 'giu');
+const prefix = (terms) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${terms.map(esc).join('|')})`, 'giu');
 
 const CONDO_RE = whole(CONDO_TERMS);
 const EXCLUDE_RE = prefix(EXCLUDE_TERMS);
+const OTHER_RE = whole(OTHER_REGIONS);
+const ONTARIO_RE = whole(ONTARIO_TERMS);
 const PRIORITY_RE = Object.fromEntries(
   Object.entries(PRIORITY_TERMS).map(([k, v]) => [k, v.length ? prefix(v) : null]),
 );
@@ -17,6 +20,7 @@ const count = (re, text) => (re ? (text.match(re) || []).length : 0);
 export function assess(item, source) {
   const text = `${item.title} ${item.title} ${item.summary}`; // title counts double
   if (count(EXCLUDE_RE, text) > 0) return { keep: false, score: 0 };
+  if (count(OTHER_RE, text) > 0 && count(ONTARIO_RE, text) === 0) return { keep: false, score: 0 };
   const condo = count(CONDO_RE, text);
   const topic = count(PRIORITY_RE[source.category], text);
 

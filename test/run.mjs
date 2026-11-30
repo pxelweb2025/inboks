@@ -3,10 +3,10 @@
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { parseXmlFeed, parseWpJson, feedLinksFromHtml } from '../src/feed.js';
+import { parseXmlFeed, parseWpJson, feedLinksFromHtml, parsePage } from '../src/feed.js';
 import { cleanSummary, normalizeUrl } from '../src/text.js';
 import { assess } from '../src/classify.js';
-import { collect } from '../src/collect.js';
+import { collect, reassess, prepareItems } from '../src/collect.js';
 import worker from '../src/index.js';
 
 let pass = 0;
@@ -150,5 +150,49 @@ ok('RSS feed renders', () => assert.match(fx.body, /<rss version="2.0">/));
 ok('404 for unknown topic', async () => {});
 assert.equal((await get('/topic/nope')).status, 404);
 assert.equal((await get('/admin/collect?key=wrong')).status, 404);
+
+
+// ---------- Page reader + new filter rules ----------
+console.log('Page reader');
+const huronia = `<html><body><header><nav><a href="/news/view/menu-item-should-be-ignored">Menu item should be ignored</a></nav></header>
+<main><div class="item"><span>November 3, 2026</span><span>Podcast</span><h3><a href="/news/view/state-of-the-condo-market-what-the-data-really-says">State of the Condo Market: What the Data Really Says</a></h3></div>
+<div class="item"><span>September 4, 2026</span><span>Other News</span><h3><a href="https://ccihuronia.com/news/view/manager-participation-in-condominium-authority-tribunal-proceedings/">Manager Participation in Condominium Authority Tribunal Proceedings</a></h3>
+<a href="/news/view/manager-participation-in-condominium-authority-tribunal-proceedings">Read more</a></div>
+<a href="/events/2026/12/10/holiday-luncheon">Holiday Luncheon event page</a><a href="https://elsewhere.ca/news/view/x-y-z-story">Other site story title</a></main></body></html>`;
+const hp = parsePage(huronia, 'https://ccihuronia.com/news', '^/news/view/[a-z0-9-]+$');
+ok('reads story links and ignores menu, events and other sites', () => assert.deepEqual(hp.map((i) => i.title), ['State of the Condo Market: What the Data Really Says', 'Manager Participation in Condominium Authority Tribunal Proceedings']));
+ok('finds the date written above each link', () => assert.deepEqual(hp.map((i) => new Date(i.date).toISOString().slice(0, 10)), ['2026-11-03', '2026-09-04']));
+ok('keeps the full title over "Read more"', () => assert.equal(hp[1].link, 'https://ccihuronia.com/news/view/manager-participation-in-condominium-authority-tribunal-proceedings'));
+const acmo = `<div><a href="/publications/cm-magazine/article/643"><h4>Funding the Unexpected</h4></a><a href="/publications/cm-magazine/article/642">Shared Spaces, Shared Responsibilities</a><a href="/publications/cm-magazine?issue=41">Summer 2026 issue list</a></div>`;
+const ap = parsePage(acmo, 'https://acmo.org/publications/cm-magazine', '^/publications/cm-magazine/article/\\d+$');
+ok('reads undated magazine articles', () => { assert.equal(ap.length, 2); assert.equal(ap[0].date, 0); });
+const first = prepareItems({ id: 'acmo', homepage: 'https://acmo.org', category: 'management', filter: 'all', last_ok: 0 }, ap, now);
+const later = prepareItems({ id: 'acmo', homepage: 'https://acmo.org', category: 'management', filter: 'all', last_ok: now - 1 }, ap, now);
+ok('undated items are filed as older on the first visit', () => assert.ok(first.every((r) => r.published < now - 40 * 86400000)));
+ok('undated items found later are dated when first seen', () => assert.ok(later.every((r) => r.published === now)));
+
+console.log('Tighter filter');
+const cu = { category: 'insurance', filter: 'condo' };
+ok('drops a company AGM story', () => assert.equal(assess({ title: 'Stronger Together: ServiceMaster Restore Showcases National CAT Response at 2026 AGM', summary: '' }, cu).keep, false));
+ok('drops out-of-province projects', () => assert.equal(assess({ title: 'Chandos completes rehabilitation of Hawrelak Park', summary: 'The Edmonton park reopened.' }, { category: 'management', filter: 'all' }).keep, false));
+ok('keeps national stories that mention other cities', () => assert.equal(assess({ title: 'Condo prices fall in Vancouver and Toronto', summary: '' }, { category: 'market', filter: 'topic' }).keep, true));
+ok('drops weekly round-ups', () => assert.equal(assess({ title: 'This Week’s Top Stories: Canada’s Rich Are Defaulting On Mortgages', summary: '' }, { category: 'market', filter: 'topic' }).keep, false));
+ok('still keeps condo AGM stories', () => assert.equal(assess({ title: 'Preparing for your condo AGM', summary: '' }, { category: 'governance', filter: 'condo' }).keep, true));
+ok('matches terms ending in punctuation', () => assert.equal(assess({ title: 'Condo insurance rates in the U.S. rise', summary: '' }, { category: 'insurance', filter: 'condo' }).keep, false));
+
+// Clean-up of earlier stories under new rules
+sqlite.prepare(`INSERT INTO stories (url,title,title_key,summary,source_id,category,published,collected,score) VALUES (?,?,?,?,?,?,?,?,?)`)
+  .run('https://canund.ca/agm', 'ServiceMaster Restore Showcases CAT Response at 2026 AGM', 'agm', '', 'canund', 'insurance', now, now, 1);
+const removed = await reassess(env.DB, now + 1);
+ok('re-checks earlier stories and removes ones that now fail', () => { assert.ok(removed >= 1); assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM stories WHERE url='https://canund.ca/agm'").get().n, 0); });
+
+console.log('Source refresh');
+sqlite.exec("INSERT OR REPLACE INTO sources (id,name,homepage,category,filter,status,last_checked) VALUES ('statcan','Old StatCan','x','market','topic','error',5)");
+sqlite.exec("UPDATE sources SET status='nofeed', feed_url=NULL, last_checked=123 WHERE id='ccihur'");
+const { syncSources } = await import('../src/collect.js');
+await syncSources(env.DB);
+ok('removes sources no longer in the list', () => assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM sources WHERE id='statcan'").get().n, 0));
+ok('sources given a news page are re-checked right away', () => { const r = sqlite.prepare("SELECT status, feed_type, last_checked FROM sources WHERE id='ccihur'").get(); assert.deepEqual([r.status, r.feed_type, r.last_checked], ['new', 'page', 0]); });
+ok('blocked sources are marked as not collected', () => assert.equal(sqlite.prepare("SELECT status FROM sources WHERE id='cmrao'").get().status, 'disabled'));
 
 console.log(`\n${pass} checks passed`);

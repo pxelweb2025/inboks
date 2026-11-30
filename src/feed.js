@@ -73,3 +73,55 @@ export function feedLinksFromHtml(html, base) {
 
 export const FALLBACK_PATHS = ['feed/', 'rss', 'rss.xml', 'feed.xml', 'atom.xml', 'blog/feed/', 'news/feed/'];
 export const WP_API_PATH = 'wp-json/wp/v2/posts?per_page=20&_fields=title,link,date_gmt,excerpt';
+
+// ---- Page reader for sites without a feed ----
+// Collects links whose path matches `match` from a news listing page, and looks
+// for a date written near each link ("November 3, 2026", "Nov 3, 2026", "2026-11-03").
+const MONTHS = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
+const DATE_RE = new RegExp(`\\b(?:(?:${MONTHS})\\.?\\s+\\d{1,2},?\\s+\\d{4}|\\d{1,2}\\s+(?:${MONTHS})\\.?\\s+\\d{4}|\\d{4}-\\d{2}-\\d{2})\\b`, 'gi');
+
+function toTime(s) {
+  const t = Date.parse(s.replace(/\./g, '').replace(/^(\d{4}-\d{2}-\d{2})$/, '$1T12:00:00Z') + (/\d{4}-\d{2}-\d{2}/.test(s) ? '' : ' 12:00 UTC'));
+  return Number.isFinite(t) ? t : 0;
+}
+
+export function parsePage(html, pageUrl, match) {
+  const re = new RegExp(match, 'i');
+  let host;
+  try { host = new URL(pageUrl).hostname.replace(/^www\./, ''); } catch { return []; }
+  // Ignore page chrome where nav links live
+  const body = html.replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, ' ').replace(/<(nav|header|footer)\b[\s\S]*?<\/\1>/gi, ' ');
+  const found = new Map();
+  const aRe = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi;
+  let m;
+  while ((m = aRe.exec(body))) {
+    const href = (m[1].match(/\shref\s*=\s*("([^"]*)"|'([^']*)')/i) || [])[2] ?? (m[1].match(/\shref\s*=\s*'([^']*)'/i) || [])[1];
+    if (!href) continue;
+    let u;
+    try { u = new URL(decodeEntities(href), pageUrl); } catch { continue; }
+    if (u.hostname.replace(/^www\./, '') !== host || !re.test(u.pathname.replace(/\/$/, ''))) continue;
+    const title = plain(m[2]);
+    const before = plain(body.slice(Math.max(0, m.index - 700), m.index));
+    const after = plain(body.slice(aRe.lastIndex, aRe.lastIndex + 400));
+    const key = u.origin + u.pathname.replace(/\/$/, '');
+    const prev = found.get(key);
+    const item = prev || { link: key, title: '', date: 0, summary: '', videoId: null, order: found.size };
+    if (title.length > item.title.length && !/^(read|learn|view|see)\b.{0,12}$/i.test(title)) item.title = title;
+    if (!item.before && !item.after) {
+      const b = [...before.matchAll(DATE_RE)].pop();
+      const a = after.match(DATE_RE);
+      if (b && before.length - b.index <= 200) item.before = toTime(b[0]);
+      if (a && after.indexOf(a[0]) <= 200) item.after = toTime(a[0]);
+    }
+    found.set(key, item);
+  }
+  // Sites print a date either above or below each title. The first story on the page
+  // has no story before it, so a date just above it means dates come first.
+  const list = [...found.values()];
+  const datesFirst = list.length ? Boolean(list[0].before) || !list.some((i) => i.after) : true;
+  for (const i of list) i.date = (datesFirst ? i.before : i.after) || 0;
+  // Strip a date that was part of the link text itself
+  return list
+    .map((i) => ({ ...i, title: i.title.replace(DATE_RE, '').replace(/\s{2,}/g, ' ').replace(/^[\s|·•–-]+|[\s|·•–-]+$/g, '') }))
+    .filter((i) => i.title.length >= 12).slice(0, 40);
+}
