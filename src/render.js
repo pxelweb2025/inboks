@@ -93,7 +93,7 @@ ${extraHead}
 <footer>
   <div class="wrap">
     <div style="max-width:440px">
-      <div class="logo" style="color:#fff;font-size:22px;margin-bottom:10px">${mark(30, '#1C2A3E')}<span>inboks<span style="color:#2BB3A8">.ca</span></span></div>
+      <div class="logo" style="color:#fff;font-size:22px;margin-bottom:10px;display:flex">${mark(30, '#1C2A3E')}<span>inboks<span style="color:#2BB3A8">.ca</span></span></div>
       Headlines and short summaries link to the original publishers. Inboks does not republish full articles.
     </div>
     <nav aria-label="Site">
@@ -219,7 +219,7 @@ export function homePage(env, { lead, stories, videos, dates, updated, page, has
   <div class="head"><h1>Today in condo</h1><span class="meta">${fmtLong.format(now)}${updated ? ` · updated ${niceDate(updated, now)}` : ''}</span></div>
   ${swipeItems.length ? `<div class="swipe" aria-label="Story feed">${swipeItems.map((s, i) => slide(s, i, swipeItems.length, now)).join('')}</div>
   <div class="hint swipe-hint" style="display:none">${I.up} Swipe up for the next story</div>` : ''}
-  ${lead ? `<section class="lead-row">${leadBlock(lead, now)}<aside class="side">${keyDatesBox(dates)}${newsletterBox(env)}</aside></section>` : emptyState}
+  <section class="lead-row">${lead ? leadBlock(lead, now) : `<div class="lead" style="justify-content:center">${emptyState}</div>`}<aside class="side">${keyDatesBox(dates)}${newsletterBox(env)}</aside></section>
   <section class="latest"><div class="head"><h2>Latest from all topics</h2><a class="more" href="/topics">Browse topics →</a></div>
   <div class="grid">${stories.map((s) => card(s, now)).join('')}</div>${pager('/', page, hasMore)}</section>
   ${videoRow(videos, now)}
