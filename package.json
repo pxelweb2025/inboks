@@ -1,0 +1,1 @@
+{"type":"module","private":true,"name":"inboks","scripts":{"test":"node test/run.mjs","dev":"wrangler dev","deploy":"wrangler deploy"},"devDependencies":{"wrangler":"^4"}}

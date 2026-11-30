@@ -1,0 +1,22 @@
+name = "inboks"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# Checks a few sources every 5 minutes. On the free plan each run is kept
+# small (see BATCH_SUBREQUESTS in src/collect.js); every source gets
+# checked roughly once an hour.
+[triggers]
+crons = ["*/5 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "inboks"
+# Replace with the id Cloudflare shows after: npx wrangler d1 create inboks
+database_id = "REPLACE_WITH_YOUR_DATABASE_ID"
+
+[vars]
+SITE_URL = "https://inboks.ca"
+SITE_NAME = "Inboks"
+# Leave empty until you pick a newsletter tool; the signup box stays hidden.
+NEWSLETTER_URL = ""
+CONTACT_EMAIL = ""

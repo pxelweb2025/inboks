@@ -1,0 +1,193 @@
+// Topics, sources and filtering rules for Inboks.
+// To add a source: copy a line in SOURCES, give it a unique id.
+// If you know a source's feed address, set `feed`; otherwise it is found automatically.
+
+export const CATEGORIES = [
+  { slug: 'governance', name: 'Condo Law & Governance', short: 'Condo Law', color: '#1F3A8A', mark: '§',
+    intro: 'Court and Condominium Authority Tribunal decisions, AGMs and elections, liens, chargebacks, enforcement and the Condominium Act, from Ontario condominium lawyers and regulators.' },
+  { slug: 'regulation', name: 'Government & Regulation', short: 'Regulation', color: '#155E75', mark: '⚖',
+    intro: 'Legislation, proposed regulations, municipal by-laws and safety-authority updates that affect Ontario condominium corporations, managers and builders.' },
+  { slug: 'management', name: 'Management & Industry', short: 'Management', color: '#374151', mark: '◎',
+    intro: 'Practical guidance for condominium managers and directors from CCI chapters, ACMO and industry publications.' },
+  { slug: 'building', name: 'Engineering & Building Science', short: 'Building', color: '#7A3E00', mark: '◆',
+    intro: 'Reserve fund studies, garage and balcony restoration, envelopes, HVAC, elevators, fire protection, EV charging and energy, from engineers and building scientists.' },
+  { slug: 'development', name: 'New Developments & Construction', short: 'Developments', color: '#0B6E69', mark: '▲',
+    intro: 'New condominium projects, development applications and construction news across Ontario. Developer announcements are labelled as such.' },
+  { slug: 'market', name: 'Market & Economy', short: 'Market', color: '#4C1D95', mark: '%',
+    intro: 'Condo sales and prices, rental markets, interest rates, construction costs and housing data.' },
+  { slug: 'insurance', name: 'Insurance & Finance', short: 'Insurance', color: '#831843', mark: '◈',
+    intro: 'Condominium insurance, deductibles, risk management, audits and financial reporting.' },
+  { slug: 'video', name: 'Videos & Webinars', short: 'Videos', color: '#0F1A2A', mark: '▶',
+    intro: 'Videos, webinars and podcasts from Ontario condominium organizations, law firms and engineers.' },
+];
+export const CATEGORY = Object.fromEntries(CATEGORIES.map((c) => [c.slug, c]));
+
+// filter: 'all'   = publisher writes for condo audiences; keep everything
+//         'topic' = keep if it matches condo terms OR the topic's keywords
+//         'condo' = keep only if it clearly concerns condominiums
+// corporate: 1 = company announcements (labelled "Company announcement")
+const S = (id, name, homepage, category, filter = 'condo', extra = {}) =>
+  ({ id, name, homepage, category, filter, corporate: 0, ...extra });
+
+export const SOURCES = [
+  // 1. Regulators and government
+  S('cao', 'Condominium Authority of Ontario', 'https://www.condoauthorityontario.ca', 'governance', 'all'),
+  S('cat', 'Condominium Authority Tribunal (CanLII)', 'https://www.canlii.org/en/on/oncat/', 'governance', 'all',
+    { disabled: 'CanLII does not allow automated collection without an API key. Request one at canlii.org, then enable.' }),
+  S('cmrao', 'CMRAO', 'https://www.cmrao.ca', 'regulation', 'all'),
+  S('elaws', 'Ontario e-Laws', 'https://www.ontario.ca/laws', 'regulation', 'condo',
+    { disabled: 'e-Laws has no news feed. Changes are covered through the Regulatory Registry and Ontario Newsroom.' }),
+  S('orr', 'Ontario Regulatory Registry', 'https://www.ontariocanada.com/registry/', 'regulation', 'condo'),
+  S('tarion', 'Tarion', 'https://www.tarion.com', 'regulation', 'topic'),
+  S('hcra', 'Home Construction Regulatory Authority', 'https://www.hcraontario.ca', 'regulation', 'topic'),
+  S('tssa', 'Technical Standards and Safety Authority', 'https://www.tssa.org', 'regulation', 'topic'),
+  S('esa', 'Electrical Safety Authority', 'https://esasafe.com', 'regulation', 'topic'),
+  S('ohrc', 'Ontario Human Rights Commission', 'https://www.ohrc.on.ca', 'governance', 'condo'),
+  S('toronto', 'City of Toronto', 'https://www.toronto.ca', 'regulation', 'condo'),
+  S('onnews', 'Ontario Newsroom', 'https://news.ontario.ca', 'regulation', 'condo'),
+
+  // 3. Condominium law firms
+  S('lash', 'Lash Condo Law', 'https://www.lashcondolaw.com', 'governance', 'all'),
+  S('stack', 'Stack Condo Law', 'https://stackcondolaw.com', 'governance', 'all'),
+  S('horlick', 'Horlick Condominium Law', 'https://www.horlicklaw.com', 'governance', 'all'),
+  S('condoadviser', 'Condo Adviser (Gowling WLG)', 'https://condoadviser.ca', 'governance', 'all'),
+  S('ocl', 'Ontario Condo Law (Michelle Kelly)', 'https://www.ontariocondolaw.com', 'governance', 'all'),
+  S('dha', 'Davidson Houle Allen', 'https://davidsoncondolaw.ca', 'governance', 'all'),
+  S('shibley', 'Shibley Righton', 'https://www.shibleyrighton.com', 'governance', 'condo'),
+  S('gma', 'Gardiner Miller Arnold', 'https://www.gmalaw.ca', 'governance', 'condo'),
+  S('elia', 'Elia Associates', 'https://elia.org', 'governance', 'all'),
+  S('robson', 'Robson Carpenter', 'https://robsoncarpenter.ca', 'governance', 'all'),
+  S('cohen', 'Cohen Highley', 'https://www.cohenhighley.com', 'governance', 'condo'),
+  S('millert', 'Miller Thomson', 'https://www.millerthomson.com', 'governance', 'condo'),
+  S('finedeo', 'Fine & Deo', 'https://www.finedeo.com', 'governance', 'all'),
+
+  // 4. Associations and industry publications
+  S('acmo', 'ACMO — Condominium Manager', 'https://acmo.org', 'management', 'all'),
+  S('cci', 'Canadian Condominium Institute', 'https://cci.ca', 'management', 'all'),
+  S('ccito', 'CCI Toronto — Condovoice', 'https://ccitoronto.org', 'management', 'all'),
+  S('ccieo', 'CCI Eastern Ontario', 'https://cci-easternontario.ca', 'management', 'all'),
+  S('ccigr', 'CCI Grand River', 'https://cci-grc.ca', 'management', 'all'),
+  S('ccihur', 'CCI Huronia', 'https://ccihuronia.com', 'management', 'all'),
+  S('ccilon', 'CCI London', 'https://ccilondon.ca', 'management', 'all'),
+  S('condobiz', 'CondoBusiness (REMI Network)', 'https://www.reminetwork.com/condobusiness/', 'management', 'all'),
+  S('cpm', 'Canadian Property Management', 'https://www.reminetwork.com/canadian-property-management/', 'management', 'topic'),
+  S('cfmd', 'Canadian Facility Management & Design', 'https://www.reminetwork.com/canadian-facility-management-design/', 'management', 'topic'),
+  S('fcm', 'Facility Cleaning & Maintenance', 'https://www.reminetwork.com/facility-cleaning-maintenance/', 'management', 'condo'),
+  S('bild', 'BILD GTA', 'https://www.bildgta.ca', 'development', 'topic'),
+  S('ohba', 'Ontario Home Builders’ Association', 'https://www.ohba.ca', 'development', 'topic'),
+  S('boma', 'BOMA Toronto', 'https://www.bomatoronto.org', 'management', 'topic'),
+
+  // 5. Engineering and building science
+  S('synergy', 'Synergy Partners', 'https://www.synergypartners.ca', 'building', 'topic'),
+  S('rjc', 'RJC Engineers', 'https://www.rjc.ca', 'building', 'topic'),
+  S('wsp', 'WSP Canada', 'https://www.wsp.com/en-ca', 'building', 'condo'),
+  S('exp', 'EXP', 'https://www.exp.com', 'building', 'condo'),
+  S('rdh', 'RDH Building Science', 'https://www.rdh.com', 'building', 'topic'),
+  S('edison', 'Edison Engineers', 'https://www.edisonengineers.ca', 'building', 'topic'),
+  S('pretium', 'Pretium Engineering', 'https://www.pretiumeng.com', 'building', 'topic'),
+  S('sense', 'Sense Engineering', 'https://www.senseengineering.com', 'building', 'topic'),
+  S('englink', 'Engineering Link', 'https://www.engineeringlink.ca', 'building', 'topic'),
+  S('egis', 'Egis', 'https://www.egis-group.com', 'building', 'condo'),
+  S('stantec', 'Stantec (Morrison Hershfield)', 'https://www.stantec.com', 'building', 'condo'),
+  S('cce', 'Canadian Consulting Engineer', 'https://www.canadianconsultingengineer.com', 'building', 'topic'),
+  S('concan', 'Construction Canada', 'https://www.constructioncanada.net', 'building', 'topic'),
+  S('canarch', 'Canadian Architect', 'https://www.canadianarchitect.com', 'building', 'condo'),
+  S('ashrae', 'ASHRAE', 'https://www.ashrae.org', 'building', 'topic'),
+  S('gbc', 'Green Building Canada', 'https://greenbuildingcanada.ca', 'building', 'topic'),
+  S('cagbc', 'Canada Green Building Council', 'https://www.cagbc.org', 'building', 'topic'),
+
+  // 6. New developments and construction
+  S('urbantoronto', 'UrbanToronto', 'https://urbantoronto.ca', 'development', 'topic'),
+  S('storeys', 'STOREYS', 'https://storeys.com', 'development', 'topic'),
+  S('dcn', 'Daily Commercial News', 'https://canada.constructconnect.com/dcn', 'development', 'condo'),
+  S('ocn', 'Ontario Construction News', 'https://ontarioconstructionnews.com', 'development', 'topic'),
+  S('renx', 'RENX', 'https://renx.ca', 'development', 'condo'),
+  S('cconnect', 'ConstructConnect', 'https://www.constructconnect.com', 'development', 'condo'),
+  S('livabl', 'Livabl', 'https://www.livabl.com', 'development', 'topic'),
+  S('blogto', 'BlogTO — Real Estate', 'https://www.blogto.com/real-estate-toronto/', 'development', 'condo'),
+  S('aic', 'Toronto Development Applications', 'https://www.toronto.ca/city-government/planning-development/application-information-centre/', 'development', 'topic',
+    { disabled: 'The Application Information Centre is a search tool, not a feed. Planned for a later version using the City’s open data.' }),
+  S('dream', 'Dream', 'https://www.dream.ca', 'development', 'topic', { corporate: 1 }),
+  S('tridel', 'Tridel', 'https://www.tridel.com', 'development', 'topic', { corporate: 1 }),
+  S('daniels', 'The Daniels Corporation', 'https://danielshomes.ca', 'development', 'topic', { corporate: 1 }),
+  S('menkes', 'Menkes', 'https://www.menkes.com', 'development', 'topic', { corporate: 1 }),
+  S('greatgulf', 'Great Gulf', 'https://greatgulf.com', 'development', 'topic', { corporate: 1 }),
+  S('tribute', 'Tribute Communities', 'https://www.mytribute.ca', 'development', 'topic', { corporate: 1 }),
+
+  // 7. Market, economy and financial information
+  S('trreb', 'Toronto Regional Real Estate Board', 'https://trreb.ca', 'market', 'topic'),
+  S('urbanation', 'Urbanation', 'https://www.urbanation.ca', 'market', 'all'),
+  S('cmhc', 'CMHC', 'https://www.cmhc-schl.gc.ca', 'market', 'topic'),
+  S('statcan', 'Statistics Canada', 'https://www.statcan.gc.ca', 'market', 'topic',
+    { feed: 'https://www150.statcan.gc.ca/n1/dai-quo/ssi/homepage/rss/rss-eng.xml' }),
+  S('boc', 'Bank of Canada', 'https://www.bankofcanada.ca', 'market', 'topic'),
+  S('crea', 'Canadian Real Estate Association', 'https://www.crea.ca', 'market', 'topic'),
+  S('orea', 'Ontario Real Estate Association', 'https://www.orea.com', 'market', 'topic'),
+  S('betterdw', 'Better Dwelling', 'https://betterdwelling.com', 'market', 'topic'),
+  S('crem', 'Canadian Real Estate Magazine', 'https://www.canadianrealestatemagazine.ca', 'market', 'condo'),
+  S('rentals', 'Rentals.ca', 'https://rentals.ca', 'market', 'topic'),
+  S('altus', 'Altus Group', 'https://www.altusgroup.com', 'market', 'topic'),
+
+  // 8. Insurance, risk management and accounting
+  S('bfl', 'BFL Canada', 'https://www.bflcanada.ca', 'insurance', 'topic'),
+  S('hub', 'HUB International', 'https://www.hubinternational.com', 'insurance', 'condo'),
+  S('ajg', 'Gallagher', 'https://www.ajg.com/ca/', 'insurance', 'condo'),
+  S('marsh', 'Marsh Canada', 'https://www.marsh.com/ca/en/', 'insurance', 'condo'),
+  S('ibc', 'Insurance Bureau of Canada', 'https://www.ibc.ca', 'insurance', 'topic'),
+  S('canund', 'Canadian Underwriter', 'https://www.canadianunderwriter.ca', 'insurance', 'condo'),
+  S('intact', 'Intact Insurance', 'https://www.intact.ca', 'insurance', 'condo'),
+  S('mnp', 'MNP', 'https://www.mnp.ca', 'insurance', 'condo'),
+  S('bdo', 'BDO Canada', 'https://www.bdo.ca', 'insurance', 'condo'),
+  S('djb', 'DJB Chartered Professional Accountants', 'https://www.djb.com', 'insurance', 'topic'),
+
+  // 9. Official video channels. Add each channel's ID (starts with "UC") as `channel`.
+  ...[
+    ['yt-cao', 'Condominium Authority of Ontario'], ['yt-cmrao', 'CMRAO'], ['yt-ccito', 'CCI Toronto'],
+    ['yt-cci', 'CCI National'], ['yt-acmo', 'ACMO'], ['yt-condoadviser', 'Condo Adviser'],
+    ['yt-lash', 'Lash Condo Law'], ['yt-dha', 'Davidson Houle Allen'], ['yt-elia', 'Elia Associates'],
+    ['yt-shibley', 'Shibley Righton'], ['yt-rjc', 'RJC Engineers'], ['yt-synergy', 'Synergy Partners'],
+    ['yt-rdh', 'RDH Building Science'], ['yt-tarion', 'Tarion'], ['yt-urbanation', 'Urbanation'],
+    ['yt-ccieo', 'CCI Eastern Ontario'],
+  ].map(([id, name]) => S(id, name + ' (videos)', 'https://www.youtube.com', 'video', 'all', { channel: '' })),
+];
+
+// ---- Relevance rules ----
+// Terms that show a story concerns condominiums.
+export const CONDO_TERMS = [
+  'condominium', 'condo', 'condos', 'strata', 'common element', 'common elements', 'reserve fund',
+  'board of directors', 'agm', 'annual general meeting', 'owners meeting', "owners' meeting", 'owners’ meeting',
+  'property manager', 'property management', 'condominium act', 'condominium authority', 'cat decision',
+  'chargeback', 'condo board', 'unit owner', 'unit owners', 'declaration and by-laws', 'status certificate',
+  'tarion', 'multi-residential', 'high-rise', 'highrise', 'mid-rise', 'residential tower',
+];
+
+// Topics the person asked the collector to prioritise. Matches raise a story's score.
+export const PRIORITY_TERMS = {
+  governance: ['governance', 'lien', 'liens', 'chargeback', 'shared facilit', 'insurance deductible', 'deductible',
+    'enforcement', 'court', 'decision', 'tribunal', 'agm', 'election', 'reserve fund', 'dispute', 'by-law', 'bylaw',
+    'rules', 'records request', 'mediation', 'arbitration', 'harassment', 'nuisance', 'pets', 'short-term rental'],
+  regulation: ['regulation', 'amendment', 'bill ', 'proposal', 'consultation', 'by-law', 'bylaw', 'licen', 'standard',
+    'code', 'warranty', 'builder', 'elevator', 'boiler', 'electrical', 'fire'],
+  management: ['manager', 'director', 'board', 'budget', 'reserve', 'maintenance', 'communication', 'owners', 'agm', 'vendor'],
+  building: ['reserve fund study', 'capital plan', 'garage', 'balcony', 'restoration', 'window', 'roof', 'waterproof',
+    'hvac', 'chiller', 'boiler', 'plumbing', 'elevator', 'fire protection', 'sprinkler', 'ev charging', 'electric vehicle',
+    'energy', 'building automation', 'water damage', 'leak', 'structural', 'deteriorat', 'envelope', 'retrofit', 'concrete'],
+  development: ['condo', 'condominium', 'tower', 'storey', 'residential', 'proposal', 'application', 'rezoning',
+    'site plan', 'groundbreaking', 'topped off', 'occupancy', 'housing'],
+  market: ['condo', 'housing', 'home sales', 'rent', 'rental', 'mortgage', 'interest rate', 'policy rate', 'inflation',
+    'construction cost', 'building construction price', 'residential', 'real estate', 'new home'],
+  insurance: ['condo', 'condominium', 'deductible', 'property insurance', 'water damage', 'claims', 'audit',
+    'financial statement', 'reserve', 'risk', 'liability', 'premium', 'severe weather'],
+  video: [],
+};
+
+// Stories containing these are never shown.
+export const EXCLUDE_TERMS = [
+  'word builder', 'crossword', 'puzzle', 'holiday social', 'golf tournament', 'job posting', 'we are hiring',
+  'careers at', 'film, television', 'food services and drinking places', 'amusement and recreation',
+  'accounting services, 20', 'employment services, 20', 'surveying and mapping', 'trade of culture',
+  'film and video', 'prepared food and beverage',
+];
+
+// Ignore items older than this when first collected.
+export const MAX_AGE_DAYS = 120;

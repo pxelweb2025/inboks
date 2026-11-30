@@ -1,0 +1,150 @@
+// Inboks — Cloudflare Worker entry point: web pages + scheduled collector.
+import { collect } from './collect.js';
+import { CATEGORY } from './config.js';
+import * as R from './render.js';
+
+const PAGE_SIZE = 24;
+const STORY_COLS = `s.id, s.url, s.title, s.summary, s.source_id, s.category, s.published, s.corporate, s.video_id, s.score,
+  src.name AS source_name, src.homepage AS source_homepage`;
+const FROM = 'FROM stories s JOIN sources src ON src.id = s.source_id';
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
+
+    // Manual collector run (protected): /admin/collect?key=YOUR_ADMIN_KEY
+    if (url.pathname === '/admin/collect') {
+      if (!env.ADMIN_KEY || url.searchParams.get('key') !== env.ADMIN_KEY) return new Response('Not found', { status: 404 });
+      const log = await collect(env, { force: true });
+      return new Response(log.join('\n') || 'Nothing due right now.', { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
+    }
+
+    // Short edge cache for anonymous page views
+    const cache = caches.default;
+    const cacheKey = new Request(url.toString(), { method: 'GET' });
+    const hit = await cache.match(cacheKey);
+    if (hit) return hit;
+
+    let res;
+    try {
+      res = await route(url, env);
+    } catch (e) {
+      console.error(e);
+      res = new Response('Something went wrong. Please try again shortly.', { status: 500, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+    }
+    if (res.status === 200 && !url.pathname.startsWith('/search')) {
+      res.headers.set('cache-control', 'public, max-age=300');
+      ctx.waitUntil(cache.put(cacheKey, res.clone()));
+    }
+    return res;
+  },
+
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(collect(env).then((log) => log.length && console.log(log.join('\n'))));
+  },
+};
+
+const html = (body, status = 200) => new Response(body, { status, headers: {
+  'content-type': 'text/html; charset=utf-8',
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'strict-origin-when-cross-origin',
+  'content-security-policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+} });
+const xml = (body, type = 'application/xml') => new Response(body, { headers: { 'content-type': `${type}; charset=utf-8` } });
+
+function pageNum(url) {
+  const p = parseInt(url.searchParams.get('page') || '1', 10);
+  return Number.isFinite(p) && p > 0 && p < 500 ? p : 1;
+}
+
+async function list(db, where, binds, page) {
+  const r = await db.prepare(`SELECT ${STORY_COLS} ${FROM} ${where} ORDER BY s.published DESC LIMIT ? OFFSET ?`)
+    .bind(...binds, PAGE_SIZE + 1, (page - 1) * PAGE_SIZE).all();
+  const rows = r.results || [];
+  return { stories: rows.slice(0, PAGE_SIZE), hasMore: rows.length > PAGE_SIZE };
+}
+
+async function upcomingDates(db, now) {
+  const today = new Date(now).toISOString().slice(0, 10);
+  return (await db.prepare('SELECT * FROM keydates WHERE date >= ? ORDER BY date').bind(today).all()).results || [];
+}
+
+async function route(url, env) {
+  const db = env.DB;
+  const now = Date.now();
+  const path = url.pathname.replace(/\/+$/, '') || '/';
+  const page = pageNum(url);
+
+  if (path === '/') {
+    let lead = null;
+    if (page === 1) {
+      // Lead: the most relevant non-video story of the last 3 days (falls back to newest)
+      lead = await db.prepare(`SELECT ${STORY_COLS} ${FROM} WHERE s.category != 'video' AND s.published > ? AND s.corporate = 0
+        ORDER BY s.score DESC, s.published DESC LIMIT 1`).bind(now - 3 * 86_400_000).first()
+        || await db.prepare(`SELECT ${STORY_COLS} ${FROM} WHERE s.category != 'video' ORDER BY s.published DESC LIMIT 1`).first();
+    }
+    const { stories, hasMore } = await list(db, `WHERE s.category != 'video'${lead ? ' AND s.id != ?' : ''}`, lead ? [lead.id] : [], page);
+    const videos = page === 1 ? ((await db.prepare(`SELECT ${STORY_COLS} ${FROM} WHERE s.category = 'video' ORDER BY s.published DESC LIMIT 3`).all()).results || []) : [];
+    const dates = await upcomingDates(db, now);
+    const updated = await db.prepare('SELECT MAX(last_ok) AS t FROM sources').first('t');
+    return html(R.homePage(env, { lead, stories, videos, dates, updated, page, hasMore, now }));
+  }
+
+  let m;
+  if ((m = path.match(/^\/topic\/([a-z]+)$/))) {
+    const cat = CATEGORY[m[1]];
+    if (!cat) return html(R.notFoundPage(env), 404);
+    const { stories, hasMore } = await list(db, 'WHERE s.category = ?', [cat.slug], page);
+    return html(R.topicPage(env, { cat, stories, page, hasMore, now }));
+  }
+
+  if ((m = path.match(/^\/source\/([a-z0-9-]+)$/))) {
+    const src = await db.prepare('SELECT * FROM sources WHERE id = ?').bind(m[1]).first();
+    if (!src) return html(R.notFoundPage(env), 404);
+    const { stories, hasMore } = await list(db, 'WHERE s.source_id = ?', [src.id], page);
+    return html(R.sourcePage(env, { src, stories, page, hasMore, now }));
+  }
+
+  if (path === '/search') {
+    const q = (url.searchParams.get('q') || '').trim().slice(0, 100);
+    let stories = [];
+    const terms = q.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+    if (terms.length) {
+      const match = terms.slice(0, 8).map((t) => `"${t}"*`).join(' ');
+      stories = (await db.prepare(`SELECT ${STORY_COLS} FROM stories_fts f JOIN stories s ON s.id = f.rowid JOIN sources src ON src.id = s.source_id
+        WHERE stories_fts MATCH ? ORDER BY bm25(stories_fts) + (? - s.published) / 8.64e9 LIMIT 48`).bind(match, now).all()).results || [];
+    }
+    return html(R.searchPage(env, { q, stories, now }));
+  }
+
+  if (path === '/topics') {
+    const rows = (await db.prepare('SELECT category, COUNT(*) AS n FROM stories GROUP BY category').all()).results || [];
+    return html(R.topicsPage(env, { counts: Object.fromEntries(rows.map((r) => [r.category, r.n])) }));
+  }
+  if (path === '/key-dates') return html(R.keyDatesPage(env, { dates: await upcomingDates(db, now) }));
+  if (path === '/sources') {
+    const sources = (await db.prepare('SELECT id, name, category, status, corporate, last_checked FROM sources ORDER BY name').all()).results || [];
+    return html(R.sourcesPage(env, { sources }));
+  }
+  if (path === '/saved') return html(R.savedPage(env));
+  if (path === '/about') return html(R.aboutPage(env));
+  if (path === '/privacy') return html(R.privacyPage(env));
+
+  if (path === '/feed.xml') {
+    const rows = (await db.prepare(`SELECT ${STORY_COLS} ${FROM} ORDER BY s.published DESC LIMIT 50`).all()).results || [];
+    return xml(R.rssFeed(env, rows), 'application/rss+xml');
+  }
+  if (path === '/sitemap.xml') {
+    const sources = (await db.prepare(`SELECT id FROM sources WHERE id IN (SELECT source_id FROM stories GROUP BY source_id HAVING COUNT(*) >= 3)`).all()).results || [];
+    const latest = await db.prepare('SELECT MAX(published) AS t FROM stories').first('t');
+    return xml(R.sitemap(env, { sources, latest }));
+  }
+  if (path === '/icon.svg') return new Response(R.LOGO_SVG, { headers: { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=86400' } });
+  if (path === '/robots.txt') {
+    const site = env.SITE_URL.replace(/\/$/, '');
+    return new Response(`User-agent: *\nAllow: /\nDisallow: /search\nDisallow: /saved\nDisallow: /admin\n\nSitemap: ${site}/sitemap.xml\n`, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  }
+
+  return html(R.notFoundPage(env), 404);
+}
