@@ -2,6 +2,18 @@
 import { collect } from './collect.js';
 import { CATEGORY } from './config.js';
 import * as R from './render.js';
+import { SCHEMA } from './schema.js';
+
+// Creates the database tables on first run, so no manual setup is needed.
+let schemaReady = false;
+async function ensureSchema(db) {
+  if (schemaReady) return;
+  const have = await db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name IN ('sources','stories','stories_fts','keydates')").first('n');
+  if (have < 4) {
+    for (const sql of SCHEMA) await db.prepare(sql).run();
+  }
+  schemaReady = true;
+}
 
 const PAGE_SIZE = 24;
 const STORY_COLS = `s.id, s.url, s.title, s.summary, s.source_id, s.category, s.published, s.corporate, s.video_id, s.score,
@@ -28,10 +40,13 @@ export default {
 
     let res;
     try {
+      if (!env.DB) throw new Error('Database is not connected (DB binding missing).');
+      await ensureSchema(env.DB);
       res = await route(url, env);
     } catch (e) {
       console.error(e);
-      res = new Response('Something went wrong. Please try again shortly.', { status: 500, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+      const detail = String(e?.message || e).slice(0, 300);
+      res = new Response(`Something went wrong. Please try again shortly.\n\nDetails: ${detail}`, { status: 500, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
     }
     if (res.status === 200 && !url.pathname.startsWith('/search')) {
       res.headers.set('cache-control', 'public, max-age=300');
@@ -41,7 +56,7 @@ export default {
   },
 
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(collect(env).then((log) => log.length && console.log(log.join('\n'))));
+    ctx.waitUntil(ensureSchema(env.DB).then(() => collect(env)).then((log) => log.length && console.log(log.join('\n'))));
   },
 };
 
