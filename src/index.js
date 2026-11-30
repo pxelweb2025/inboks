@@ -140,18 +140,25 @@ async function route(url, env) {
   const page = pageNum(url);
 
   if (path === '/') {
-    let lead = null;
+    let leads = [];
     if (page === 1) {
-      // Lead: the most relevant non-video story of the last 3 days (falls back to newest)
-      lead = await db.prepare(`SELECT ${STORY_COLS} ${FROM} WHERE s.category != 'video' AND s.published > ? AND s.corporate = 0
-        ORDER BY s.score DESC, s.published DESC LIMIT 1`).bind(now - 3 * 86_400_000).first()
-        || await db.prepare(`SELECT ${STORY_COLS} ${FROM} WHERE s.category != 'video' ORDER BY s.published DESC LIMIT 1`).first();
+      // Featured: up to 5 strong recent stories, one per topic where possible (newest as fallback)
+      const pool = (await db.prepare(`SELECT ${STORY_COLS} ${FROM} WHERE s.category != 'video' AND s.published > ? AND s.corporate = 0
+        ORDER BY s.score DESC, s.published DESC LIMIT 80`).bind(now - 7 * 86_400_000).all()).results || [];
+      const seen = new Set();
+      for (const s of pool) if (leads.length < 5 && !seen.has(s.category)) { seen.add(s.category); leads.push(s); }
+      for (const s of pool) if (leads.length < 5 && !leads.includes(s)) leads.push(s);
+      if (!leads.length) {
+        const newest = await db.prepare(`SELECT ${STORY_COLS} ${FROM} WHERE s.category != 'video' ORDER BY s.published DESC LIMIT 1`).first();
+        if (newest) leads.push(newest);
+      }
     }
-    const { stories, hasMore } = await list(db, `WHERE s.category != 'video'${lead ? ' AND s.id != ?' : ''}`, lead ? [lead.id] : [], page);
+    const ids = leads.map((s) => s.id);
+    const { stories, hasMore } = await list(db, `WHERE s.category != 'video'${ids.length ? ` AND s.id NOT IN (${ids.map(() => '?').join(',')})` : ''}`, ids, page);
     const videos = page === 1 ? ((await db.prepare(`SELECT ${STORY_COLS} ${FROM} WHERE s.category = 'video' ORDER BY s.published DESC LIMIT 3`).all()).results || []) : [];
     const dates = await upcomingDates(db, now);
     const updated = await db.prepare('SELECT MAX(last_ok) AS t FROM sources').first('t');
-    return html(R.homePage(env, { lead, stories, videos, dates, updated, page, hasMore, now }));
+    return html(R.homePage(env, { leads, stories, videos, dates, updated, page, hasMore, now }));
   }
 
   let m;

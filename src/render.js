@@ -127,6 +127,18 @@ const CLIENT_JS = `
     if(s){var u=s.getAttribute('data-share'),t=s.getAttribute('data-title');if(navigator.share){navigator.share({title:t,url:u}).catch(function(){})}else if(navigator.clipboard){navigator.clipboard.writeText(u);s.setAttribute('aria-label','Link copied')}}
   });
   mark();
+  var rot=document.querySelector('.lead-rot');
+  if(rot){
+    var items=rot.querySelectorAll('.lead'),dots=rot.querySelectorAll('.dot'),cur=0,paused=false;
+    var still=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var show=function(n){items[cur].hidden=true;dots[cur].setAttribute('aria-current','false');cur=n;items[cur].hidden=false;dots[cur].setAttribute('aria-current','true')};
+    dots.forEach(function(d,n){d.addEventListener('click',function(){show(n);paused=true})});
+    rot.addEventListener('mouseenter',function(){paused=true});
+    rot.addEventListener('mouseleave',function(){paused=false});
+    rot.addEventListener('focusin',function(){paused=true});
+    rot.addEventListener('focusout',function(){paused=false});
+    if(!still)setInterval(function(){if(!paused&&!document.hidden)show((cur+1)%items.length)},2000);
+  }
   var box=document.getElementById('saved-list');
   if(box){var a=load();if(!a.length){box.innerHTML='<p class="empty">Nothing saved yet. Tap the bookmark on any story to keep it here. Saved stories stay on this device only.</p>';return}
     a.forEach(function(x){var row=document.createElement('div');row.className='li';var l=document.createElement('a');l.href=x.url;l.rel='noopener';var h=document.createElement('h3');h.textContent=x.title;l.appendChild(h);var m=document.createElement('div');m.className='meta';m.textContent=x.source;var w=document.createElement('div');w.appendChild(l);w.appendChild(m);row.appendChild(w);box.appendChild(row)})}
@@ -154,9 +166,9 @@ export function card(s, now) {
 </article>`;
 }
 
-function leadBlock(s, now) {
+function leadBlock(s, now, i = 0, total = 1) {
   const c = CATEGORY[s.category] || CATEGORIES[0];
-  return `<article class="lead">
+  return `<article class="lead"${i ? ' hidden' : ''} aria-roledescription="slide" aria-label="${i + 1} of ${total}">
   <div class="cover" style="background:${c.color}">
     <div class="row" style="justify-content:space-between"><span class="pill">${esc(c.name)}</span><span style="font-size:13px">${esc(s.source_name)} · ${niceDate(s.published, now)}</span></div>
     <h2><a ${out(s)} style="color:#fff">${esc(s.title)}</a></h2>
@@ -181,15 +193,24 @@ function slide(s, i, total, now) {
 </article></div>`;
 }
 
+function featured(leads, now) {
+  if (!leads.length) return `<div class="lead" style="justify-content:center">${emptyState}</div>`;
+  if (leads.length === 1) return leadBlock(leads[0], now);
+  return `<div class="lead-rot" aria-roledescription="carousel" aria-label="Featured stories">
+  ${leads.map((s, i) => leadBlock(s, now, i, leads.length)).join('')}
+  <div class="dots" role="group" aria-label="Choose a featured story">${leads.map((s, i) => `<button type="button" class="dot" aria-label="Show story ${i + 1}: ${esc(s.title)}" aria-current="${i ? 'false' : 'true'}"></button>`).join('')}</div>
+</div>`;
+}
+
 function keyDatesBox(dates) {
   if (!dates.length) return '';
-  return `<div class="box"><h2>Coming into force</h2><p class="meta" style="margin:2px 0 0">Changes boards and managers should plan for</p>
+  return `<div class="box kd"><h2>Coming into force</h2>
   ${dates.slice(0, 3).map((d) => {
     const dt = new Date(d.date + 'T12:00:00Z');
     return `<div class="date"><div class="d"><small>${dt.toLocaleString('en-CA', { month: 'short', timeZone: 'UTC' }).toUpperCase()}</small><b>${dt.getUTCDate()}</b></div>
     <div class="t">${d.url ? `<a href="${esc(d.url)}" rel="noopener">${esc(d.title)}</a>` : esc(d.title)}<div class="meta">${dt.getUTCFullYear()}</div></div></div>`;
   }).join('')}
-  <p style="margin:14px 0 0"><a class="more" href="/key-dates">All key dates →</a></p></div>`;
+  <p style="margin:10px 0 0"><a class="more" href="/key-dates">All key dates →</a></p></div>`;
 }
 
 function newsletterBox(env) {
@@ -212,14 +233,14 @@ const emptyState = '<p class="empty">Stories will appear here as soon as the col
 
 // ---------- Pages ----------
 
-export function homePage(env, { lead, stories, videos, dates, updated, page, hasMore, now }) {
+export function homePage(env, { leads = [], stories, videos, dates, updated, page, hasMore, now }) {
   const site = env.SITE_URL.replace(/\/$/, '');
-  const swipeItems = [lead, ...stories].filter(Boolean).slice(0, 24);
+  const swipeItems = [...leads, ...stories].filter(Boolean).slice(0, 24);
   const body = `<div class="home">
-  <div class="head"><h1>Today in condo</h1><span class="meta">${fmtLong.format(now)}${updated ? ` · updated ${niceDate(updated, now)}` : ''}</span></div>
+  <div class="head"><h1>Today in Condo</h1><span class="meta">${fmtLong.format(now)}${updated ? ` · updated ${niceDate(updated, now)}` : ''}</span></div>
   ${swipeItems.length ? `<div class="swipe" aria-label="Story feed">${swipeItems.map((s, i) => slide(s, i, swipeItems.length, now)).join('')}</div>
   <div class="hint swipe-hint" style="display:none">${I.up} Swipe up for the next story</div>` : ''}
-  <section class="lead-row">${lead ? leadBlock(lead, now) : `<div class="lead" style="justify-content:center">${emptyState}</div>`}<aside class="side">${keyDatesBox(dates)}${newsletterBox(env)}</aside></section>
+  <section class="lead-row">${featured(leads, now)}<aside class="side">${keyDatesBox(dates)}${newsletterBox(env)}</aside></section>
   <section class="latest"><div class="head"><h2>Latest from all topics</h2><a class="more" href="/topics">Browse topics →</a></div>
   <div class="grid">${stories.map((s) => card(s, now)).join('')}</div>${pager('/', page, hasMore)}</section>
   ${videoRow(videos, now)}
