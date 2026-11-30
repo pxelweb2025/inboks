@@ -90,7 +90,7 @@ export function parsePage(html, pageUrl, match) {
   let host;
   try { host = new URL(pageUrl).hostname.replace(/^www\./, ''); } catch { return []; }
   // Ignore page chrome where nav links live
-  const body = html.replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, ' ').replace(/<(nav|header|footer)\b[\s\S]*?<\/\1>/gi, ' ');
+  const body = html.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, ' ').replace(/<(nav|header|footer)\b[\s\S]*?<\/\1>/gi, ' ');
   const found = new Map();
   const aRe = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi;
   let m;
@@ -100,13 +100,32 @@ export function parsePage(html, pageUrl, match) {
     let u;
     try { u = new URL(decodeEntities(href), pageUrl); } catch { continue; }
     if (u.hostname.replace(/^www\./, '') !== host || !re.test(u.pathname.replace(/\/$/, ''))) continue;
-    const title = plain(m[2]);
-    const before = plain(body.slice(Math.max(0, m.index - 700), m.index));
+    let title = plain(m[2]);
+    let summary = '';
+    let anchorPos = m.index; // where this story starts on the page (for finding its date)
+    // "Read more" style links: take the title from the nearest heading above the link,
+    // and the text between that heading and the link as a summary.
+    if (title.length < 12 || /^(read|learn|view|see|more|continue|details|full story)\b/i.test(title)) {
+      const win = body.slice(Math.max(0, m.index - 2500), m.index);
+      const heads = [...win.matchAll(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi)];
+      const h = heads.pop();
+      if (h) {
+        const ht = plain(h[2]);
+        if (ht.length >= 12) {
+          title = ht;
+          anchorPos = m.index - win.length + h.index;
+          const between = plain(win.slice(h.index + h[0].length));
+          if (between.length >= 40) summary = between.replace(DATE_RE, '').trim().slice(0, 400);
+        }
+      }
+    }
+    const before = plain(body.slice(Math.max(0, anchorPos - 700), anchorPos));
     const after = plain(body.slice(aRe.lastIndex, aRe.lastIndex + 400));
     const key = u.origin + u.pathname.replace(/\/$/, '');
     const prev = found.get(key);
     const item = prev || { link: key, title: '', date: 0, summary: '', videoId: null, order: found.size };
-    if (title.length > item.title.length && !/^(read|learn|view|see)\b.{0,12}$/i.test(title)) item.title = title;
+    if (title.length > item.title.length && !/^(read|learn|view|see|more)\b.{0,12}$/i.test(title)) item.title = title;
+    if (summary && !item.summary) item.summary = summary;
     if (!item.before && !item.after) {
       const b = [...before.matchAll(DATE_RE)].pop();
       const a = after.match(DATE_RE);

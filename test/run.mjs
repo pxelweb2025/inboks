@@ -171,6 +171,17 @@ const later = prepareItems({ id: 'acmo', homepage: 'https://acmo.org', category:
 ok('undated items are filed as older on the first visit', () => assert.ok(first.every((r) => r.published < now - 40 * 86400000)));
 ok('undated items found later are dated when first seen', () => assert.ok(later.every((r) => r.published === now)));
 
+const readMore = `<div class="news"><div><span>November 3, 2026</span> <span>Podcast</span>
+<h4>State of the Condo Market: What the Data Really Says</h4><p>A look at what the latest condo market data shows for owners and buyers.</p>
+<!-- <p>old teaser</p> --><p align="right"><a href="news/view/state-of-the-condo-market-what-the-data-really-says">Read More</a></p></div><hr>
+<div><span>September 4, 2026</span> <span>Other News</span><h4>Manager Participation in Condominium Authority Tribunal Proceedings</h4>
+<p>What managers should know before taking part in a CAT case on behalf of a corporation.</p><p align="right"><a href="news/view/manager-participation">Read More</a></p></div></div>`;
+const rm = parsePage(readMore, 'https://ccihuronia.com/news', '^/news/view/[a-z0-9-]+$');
+ok('"Read More" links take the heading above as the title', () => assert.deepEqual(rm.map((i) => i.title), ['State of the Condo Market: What the Data Really Says', 'Manager Participation in Condominium Authority Tribunal Proceedings']));
+ok('"Read More" stories get their own dates', () => assert.deepEqual(rm.map((i) => new Date(i.date).toISOString().slice(0, 10)), ['2026-11-03', '2026-09-04']));
+ok('"Read More" stories get the teaser as summary', () => { assert.match(rm[0].summary, /^A look at what the latest condo market/); assert.ok(!/old teaser/.test(rm[0].summary)); });
+ok('relative links resolve to full addresses', () => assert.equal(rm[1].link, 'https://ccihuronia.com/news/view/manager-participation'));
+
 console.log('Tighter filter');
 const cu = { category: 'insurance', filter: 'condo' };
 ok('drops a company AGM story', () => assert.equal(assess({ title: 'Stronger Together: ServiceMaster Restore Showcases National CAT Response at 2026 AGM', summary: '' }, cu).keep, false));
