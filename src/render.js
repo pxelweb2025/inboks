@@ -137,7 +137,7 @@ const CLIENT_JS = `
     rot.addEventListener('mouseleave',function(){paused=false});
     rot.addEventListener('focusin',function(){paused=true});
     rot.addEventListener('focusout',function(){paused=false});
-    if(!still)setInterval(function(){if(!paused&&!document.hidden)show((cur+1)%items.length)},2000);
+    if(!still)setInterval(function(){if(!paused&&!document.hidden)show((cur+1)%items.length)},5000);
   }
   var box=document.getElementById('saved-list');
   if(box){var a=load();if(!a.length){box.innerHTML='<p class="empty">Nothing saved yet. Tap the bookmark on any story to keep it here. Saved stories stay on this device only.</p>';return}
