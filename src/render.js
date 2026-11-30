@@ -153,10 +153,18 @@ const shareBtn = (s, cls = 'icon') => `<button class="${cls}" type="button" aria
 const corpTag = (s) => (s.corporate ? '<span class="corp">Company announcement</span>' : '');
 const out = (s) => `href="${esc(s.url)}" rel="noopener"`;
 
+// Publisher's picture (decorative: the headline sits right next to it). If it fails to
+// load it removes itself and the topic colour shows instead.
+const pic = (s, cls, eager = false) => (s.image
+  ? `<img class="${cls}" src="${esc(s.image)}" alt="" ${eager ? '' : 'loading="lazy" '}decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`
+  : '');
+
 export function card(s, now) {
   const c = CATEGORY[s.category] || CATEGORIES[0];
   return `<article class="card">
-  <div class="cover" style="background:${c.color}"><span class="cat">${esc(c.short)}</span><span class="mk" aria-hidden="true">${c.mark}</span></div>
+  ${s.image
+    ? `<div class="thumb" style="background:${c.color}">${pic(s, 'ph')}<span class="tcat">${esc(c.short)}</span></div>`
+    : `<div class="cover" style="background:${c.color}"><span class="cat">${esc(c.short)}</span><span class="mk" aria-hidden="true">${c.mark}</span></div>`}
   <div class="in">
     <div class="meta"><a href="/source/${esc(s.source_id)}">${esc(s.source_name)}</a> · <time datetime="${new Date(s.published).toISOString()}">${niceDate(s.published, now)}</time>${corpTag(s)}</div>
     <h3><a ${out(s)}>${esc(s.title)}</a></h3>
@@ -169,7 +177,7 @@ export function card(s, now) {
 function leadBlock(s, now, i = 0, total = 1) {
   const c = CATEGORY[s.category] || CATEGORIES[0];
   return `<article class="lead"${i ? ' hidden' : ''} aria-roledescription="slide" aria-label="${i + 1} of ${total}">
-  <div class="cover" style="background:${c.color}">
+  <div class="cover${s.image ? ' has-pic' : ''}" style="background:${c.color}">${pic(s, 'bg', i === 0)}
     <div class="row" style="justify-content:space-between"><span class="pill">${esc(c.name)}</span><span style="font-size:13px">${esc(s.source_name)} · ${niceDate(s.published, now)}</span></div>
     <h2><a ${out(s)} style="color:#fff">${esc(s.title)}</a></h2>
   </div>
@@ -182,7 +190,7 @@ function leadBlock(s, now, i = 0, total = 1) {
 
 function slide(s, i, total, now) {
   const c = CATEGORY[s.category] || CATEGORIES[0];
-  return `<div class="slide"><article style="background:${c.color}">
+  return `<div class="slide"><article class="${s.image ? 'has-pic' : ''}" style="background:${c.color}">${pic(s, 'bg', i === 0)}
   <div class="row" style="justify-content:space-between"><span class="pill">${esc(c.short)}</span><span style="font-size:12px">${i + 1} of ${total}</span></div>
   <div style="display:flex;flex-direction:column;gap:12px">
     <span style="font-size:13px;opacity:.9">${esc(s.source_name)} · ${niceDate(s.published, now)}${s.corporate ? ' · Company announcement' : ''}</span>

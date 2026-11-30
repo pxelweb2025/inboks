@@ -14,11 +14,14 @@ async function ensureSchema(db) {
   if (have < 5) {
     for (const sql of SCHEMA) await db.prepare(sql).run();
   }
+  // Add columns introduced after the first version
+  const cols = (await db.prepare("SELECT name FROM pragma_table_info('stories')").all()).results.map((r) => r.name);
+  if (!cols.includes('image')) await db.prepare('ALTER TABLE stories ADD COLUMN image TEXT').run();
   schemaReady = true;
 }
 
 const PAGE_SIZE = 24;
-const STORY_COLS = `s.id, s.url, s.title, s.summary, s.source_id, s.category, s.published, s.corporate, s.video_id, s.score,
+const STORY_COLS = `s.id, s.url, s.title, s.summary, s.source_id, s.category, s.published, s.corporate, s.video_id, s.score, s.image,
   src.name AS source_name, src.homepage AS source_homepage`;
 const FROM = 'FROM stories s JOIN sources src ON src.id = s.source_id';
 
@@ -112,7 +115,7 @@ const html = (body, status = 200) => new Response(body, { status, headers: {
   'content-type': 'text/html; charset=utf-8',
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'strict-origin-when-cross-origin',
-  'content-security-policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  'content-security-policy': "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
 } });
 const xml = (body, type = 'application/xml') => new Response(body, { headers: { 'content-type': `${type}; charset=utf-8` } });
 

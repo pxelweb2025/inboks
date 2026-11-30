@@ -1,7 +1,7 @@
 // Generated from schema.sql: tables are created automatically on first run.
 export const SCHEMA = [
  "CREATE TABLE IF NOT EXISTS sources ( id TEXT PRIMARY KEY, name TEXT NOT NULL, homepage TEXT NOT NULL, category TEXT NOT NULL, filter TEXT NOT NULL DEFAULT 'condo', corporate INTEGER NOT NULL DEFAULT 0, feed_url TEXT, feed_type TEXT, status TEXT NOT NULL DEFAULT 'new', note TEXT, last_checked INTEGER NOT NULL DEFAULT 0, last_ok INTEGER NOT NULL DEFAULT 0, error TEXT, fail_count INTEGER NOT NULL DEFAULT 0 )",
- "CREATE TABLE IF NOT EXISTS stories ( id INTEGER PRIMARY KEY AUTOINCREMENT, url TEXT NOT NULL UNIQUE, title TEXT NOT NULL, title_key TEXT NOT NULL, summary TEXT NOT NULL DEFAULT '', source_id TEXT NOT NULL, category TEXT NOT NULL, published INTEGER NOT NULL, collected INTEGER NOT NULL, score REAL NOT NULL DEFAULT 0, corporate INTEGER NOT NULL DEFAULT 0, video_id TEXT )",
+ "CREATE TABLE IF NOT EXISTS stories ( id INTEGER PRIMARY KEY AUTOINCREMENT, url TEXT NOT NULL UNIQUE, title TEXT NOT NULL, title_key TEXT NOT NULL, summary TEXT NOT NULL DEFAULT '', source_id TEXT NOT NULL, category TEXT NOT NULL, published INTEGER NOT NULL, collected INTEGER NOT NULL, score REAL NOT NULL DEFAULT 0, corporate INTEGER NOT NULL DEFAULT 0, video_id TEXT, image TEXT )",
  "CREATE INDEX IF NOT EXISTS idx_stories_pub ON stories(published DESC)",
  "CREATE INDEX IF NOT EXISTS idx_stories_cat_pub ON stories(category, published DESC)",
  "CREATE INDEX IF NOT EXISTS idx_stories_src_pub ON stories(source_id, published DESC)",

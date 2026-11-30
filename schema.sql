@@ -30,7 +30,8 @@ CREATE TABLE IF NOT EXISTS stories (
   collected  INTEGER NOT NULL,
   score      REAL NOT NULL DEFAULT 0,
   corporate  INTEGER NOT NULL DEFAULT 0,
-  video_id   TEXT
+  video_id   TEXT,
+  image      TEXT        -- picture URL; NULL = not checked yet, '' = none found
 );
 CREATE INDEX IF NOT EXISTS idx_stories_pub      ON stories(published DESC);
 CREATE INDEX IF NOT EXISTS idx_stories_cat_pub  ON stories(category, published DESC);

@@ -1,7 +1,7 @@
 // The scheduled news collector. Runs every 5 minutes and handles a small batch of
 // sources each time, so it stays inside Cloudflare's free-plan limits.
 import { SOURCES, MAX_AGE_DAYS } from './config.js';
-import { parseXmlFeed, parseWpJson, parsePage, looksLikeFeed, feedLinksFromHtml, FALLBACK_PATHS, WP_API_PATH } from './feed.js';
+import { parseXmlFeed, parseWpJson, parsePage, pageImage, looksLikeFeed, feedLinksFromHtml, FALLBACK_PATHS, WP_API_PATH } from './feed.js';
 import { assess } from './classify.js';
 import { cleanSummary, normalizeUrl, titleKey, truncate } from './text.js';
 
@@ -47,6 +47,16 @@ export async function collect(env, { now = Date.now(), force = false } = {}) {
       await db.prepare(`UPDATE sources SET status='error', error=?, last_checked=?, fail_count=fail_count+1 WHERE id=?`)
         .bind(msg, now, src.id).run();
       log.push(`${src.id}: error ${msg}`);
+    }
+  }
+
+  // Pictures: for recent stories whose feed had none, read the article's social-preview image
+  if (budget.left >= 2) {
+    try {
+      const n = await fillImages(db, budget, Math.min(8, budget.left));
+      if (n) log.push(`pictures: checked ${n} articles`);
+    } catch (e) {
+      log.push(`pictures failed: ${String(e?.message || e).slice(0, 200)}`);
     }
   }
 
@@ -209,7 +219,7 @@ export function prepareItems(src, items, now) {
     const summary = cleanSummary(it.summary, title);
     const { keep, score } = assess({ title, summary }, src);
     if (!keep) continue;
-    out.push({ url, title, key: titleKey(title), summary, published, score, videoId: it.videoId });
+    out.push({ url, title, key: titleKey(title), summary, published, score, videoId: it.videoId, image: it.image || null });
   }
   return out;
 }
@@ -218,10 +228,31 @@ async function saveItems(db, src, items, now) {
   const rows = prepareItems(src, items, now);
   if (!rows.length) return 0;
   const stmts = rows.map((r) => db.prepare(`
-    INSERT OR IGNORE INTO stories (url, title, title_key, summary, source_id, category, published, collected, score, corporate, video_id)
-    SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11
+    INSERT OR IGNORE INTO stories (url, title, title_key, summary, source_id, category, published, collected, score, corporate, video_id, image)
+    SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?13
     WHERE NOT EXISTS (SELECT 1 FROM stories WHERE title_key = ?3 AND published > ?12)`)
-    .bind(r.url, r.title, r.key, r.summary, src.id, src.category, r.published, now, r.score, src.corporate ? 1 : 0, r.videoId, now - 60 * DAY));
-  const results = await db.batch(stmts);
-  return results.reduce((n, x) => n + (x.meta?.changes || 0), 0);
+    .bind(r.url, r.title, r.key, r.summary, src.id, src.category, r.published, now, r.score, src.corporate ? 1 : 0, r.videoId, now - 60 * DAY, r.image));
+  const added = (await db.batch(stmts)).reduce((n, x) => n + (x.meta?.changes || 0), 0);
+  // Give stories collected before pictures were supported their feed picture
+  const withImg = rows.filter((r) => r.image);
+  if (withImg.length) {
+    await db.batch(withImg.map((r) => db.prepare("UPDATE stories SET image = ? WHERE url = ? AND (image IS NULL OR image = '')").bind(r.image, r.url)));
+  }
+  return added;
+}
+
+// Reads og:image from article pages for stories without a picture.
+// image NULL = not checked yet, '' = checked, none found.
+export async function fillImages(db, budget, max) {
+  const rows = (await db.prepare(`SELECT id, url FROM stories WHERE image IS NULL AND category != 'video'
+    ORDER BY published DESC LIMIT ?`).bind(max).all()).results || [];
+  for (const r of rows) {
+    let img = null;
+    try {
+      const res = await get(r.url, budget, 'text/html');
+      if (res.ok && /html/i.test(res.headers.get('content-type') || '')) img = pageImage(await res.text(), res.url || r.url);
+    } catch {}
+    await db.prepare('UPDATE stories SET image = ? WHERE id = ?').bind(img || '', r.id).run();
+  }
+  return rows.length;
 }

@@ -83,6 +83,14 @@ section{margin-bottom:48px}
 .card .cover{color:#fff;height:64px;padding:12px 16px;display:flex;justify-content:space-between;align-items:flex-start}
 .card .cat{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
 .card .mk{font-family:"Space Grotesk",sans-serif;font-size:30px;font-weight:700;opacity:.35;line-height:1}
+.thumb{position:relative;height:160px;overflow:hidden}
+.thumb .ph{width:100%;height:100%;object-fit:cover;display:block}
+.tcat{position:absolute;left:12px;bottom:12px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:rgba(15,26,42,.78);padding:4px 9px;border-radius:999px}
+.has-pic{position:relative;overflow:hidden}
+.has-pic>img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.has-pic::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,26,42,.45) 0%,rgba(15,26,42,.55) 40%,rgba(15,26,42,.88) 100%)}
+.has-pic>*:not(img){position:relative;z-index:1}
+.lead .cover.has-pic{min-height:230px}
 .card .in{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
 .card h3{font-size:18px;line-height:1.28}
 .card p{margin:0;font-size:14px;color:var(--ink2)}

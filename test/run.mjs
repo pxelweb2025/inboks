@@ -3,7 +3,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { parseXmlFeed, parseWpJson, feedLinksFromHtml, parsePage } from '../src/feed.js';
+import { parseXmlFeed, parseWpJson, feedLinksFromHtml, parsePage, pageImage, cleanImage } from '../src/feed.js';
 import { cleanSummary, normalizeUrl } from '../src/text.js';
 import { assess } from '../src/classify.js';
 import { collect, reassess, prepareItems } from '../src/collect.js';
@@ -120,6 +120,7 @@ const ins = sqlite.prepare(`INSERT INTO stories (url,title,title_key,summary,sou
 ].forEach((r) => ins.run(r[0], r[1], r[2], r[3], r[4], r[5], r[6], now, 4, r[7], r[8]));
 
 // ---------- Pages ----------
+sqlite.exec(`UPDATE stories SET image='https://urbantoronto.ca/pic.jpg" onerror="alert(1)' WHERE url='https://urbantoronto.ca/a'`);
 console.log('Pages');
 globalThis.caches = { default: { match: async () => undefined, put: async () => {} } };
 const ctx = { waitUntil: () => {} };
@@ -132,6 +133,7 @@ for (const p of ['/', '/topic/governance', '/topic/development', '/topics', '/so
   writeFileSync(new URL(`./out/${p.replace(/[^a-z0-9]+/gi, '_') || 'home'}.html`, import.meta.url), r.body);
 }
 const home = await get('/');
+ok('story pictures render with their address escaped', () => { assert.match(home.body, /<img class="(ph|bg)" src="https:\/\/urbantoronto.ca\/pic.jpg&quot; onerror=&quot;alert\(1\)"/); assert.ok(!home.body.includes('onerror="alert(1)')); });
 ok('homepage escapes hostile feed text', () => { assert.ok(!home.body.includes('<script>alert(1)'), 'raw script tag leaked'); assert.ok(!home.body.includes('<img src=x')); });
 ok('homepage has search structured data', () => assert.match(home.body, /"SearchAction"/));
 ok('homepage has phone swipe feed', () => assert.match(home.body, /class="swipe"/));
@@ -185,6 +187,21 @@ ok('relative links resolve to full addresses', () => assert.equal(rm[1].link, 'h
 const based = `<html><head><base href="/"></head><body><hr><a href="publications/cm-magazine/article/629"><h4>Smarter Maintenance for Lasting Value</h4><h6>Building Longevity</h6></a></body></html>`;
 const bp = parsePage(based, 'https://acmo.org/publications/cm-magazine', '^/publications/cm-magazine/article/\\d+$');
 ok('follows the page base address for relative links', () => { assert.equal(bp.length, 1); assert.equal(bp[0].title, 'Smarter Maintenance for Lasting Value'); assert.equal(bp[0].link, 'https://acmo.org/publications/cm-magazine/article/629'); });
+
+console.log('Pictures');
+const picFeed = `<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><channel>
+<item><title>Media content picture story</title><link>https://a.ca/1</link><media:content url="https://a.ca/img/one.jpg" medium="image"/></item>
+<item><title>Enclosure picture story here</title><link>https://a.ca/2</link><enclosure url="https://a.ca/img/two.jpg" type="image/jpeg"/></item>
+<item><title>Inline picture story here</title><link>https://a.ca/3</link><description><![CDATA[<img src="https://a.ca/pixel.gif" width="1"><img src="/uploads/three.jpg" width="800"> Text]]></description></item>
+<item><title>No picture story at all</title><link>https://a.ca/4</link><description>Just text</description></item>
+</channel></rss>`;
+const pf = parseXmlFeed(picFeed);
+ok('reads feed pictures (media, enclosure, inline)', () => assert.deepEqual(pf.map((i) => i.image), ['https://a.ca/img/one.jpg', 'https://a.ca/img/two.jpg', 'https://a.ca/uploads/three.jpg', null]));
+ok('YouTube items get the video thumbnail', () => assert.equal(yt[0].image, 'https://i.ytimg.com/vi/FG4RuSodhsE/hqdefault.jpg'));
+ok('WordPress featured image is read', () => assert.equal(parseWpJson([{ title: { rendered: 'A WordPress post title' }, link: 'https://w.ca/p', jetpack_featured_media_url: 'https://w.ca/f.jpg' }])[0].image, 'https://w.ca/f.jpg'));
+ok('reads og:image from an article page', () => assert.equal(pageImage('<head><meta property="og:image" content="//cdn.x.ca/a.jpg"></head>', 'https://x.ca/story'), 'https://cdn.x.ca/a.jpg'));
+ok('rejects non-web and tracking images', () => { assert.equal(cleanImage('javascript:alert(1)'), null); assert.equal(cleanImage('https://x.ca/logo.png'), null); assert.equal(cleanImage('data:image/png;base64,AAA'), null); });
+ok('news pages: picture inside the story link', () => assert.equal(parsePage('<a href="/news/view/some-story-slug"><img src="/i/p.jpg"><h4>Some story title here</h4></a>', 'https://c.ca/news', '^/news/view/[a-z0-9-]+$')[0].image, 'https://c.ca/i/p.jpg'));
 
 console.log('Tighter filter');
 const cu = { category: 'insurance', filter: 'condo' };

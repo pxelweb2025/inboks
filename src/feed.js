@@ -13,6 +13,36 @@ function attr(tagText, name) {
   return m ? decodeEntities(m[2] ?? m[3] ?? '') : '';
 }
 
+// Accept only real web images (https, not tracking pixels or icons)
+export function cleanImage(u, base) {
+  if (!u) return null;
+  try {
+    const url = new URL(decodeEntities(stripCdata(u)).trim(), base || undefined);
+    if (url.protocol === 'http:') url.protocol = 'https:';
+    if (url.protocol !== 'https:') return null;
+    const s = url.toString();
+    if (/(pixel|spacer|blank|tracking|feedburner|gravatar|emoji|\/icons?\/|logo|1x1|\.svg(\?|$)|\.gif(\?|$))/i.test(s)) return null;
+    return s.length < 1000 ? s : null;
+  } catch { return null; }
+}
+
+// The picture a feed item carries: media:content / media:thumbnail / enclosure / first <img>
+function itemImage(b, base) {
+  for (const t of b.match(/<media:(?:content|thumbnail)\b[^>]*>/gi) || []) {
+    const type = attr(t, 'type'), medium = attr(t, 'medium');
+    if ((!type || /^image\//i.test(type)) && (!medium || medium === 'image')) { const u = cleanImage(attr(t, 'url'), base); if (u) return u; }
+  }
+  for (const t of b.match(/<enclosure\b[^>]*>/gi) || []) if (/image\//i.test(attr(t, 'type'))) { const u = cleanImage(attr(t, 'url'), base); if (u) return u; }
+  const html = decodeEntities(stripCdata(tag(b, 'content:encoded') || tag(b, 'description') || tag(b, 'content') || tag(b, 'summary')));
+  for (const im of html.match(/<img\b[^>]*>/gi) || []) {
+    const w = parseInt(attr(im, 'width') || '0', 10);
+    if (w && w < 120) continue;
+    const u = cleanImage(attr(im, 'src') || attr(im, 'data-src'), base);
+    if (u) return u;
+  }
+  return null;
+}
+
 function parseDate(s) {
   if (!s) return 0;
   const t = Date.parse(plain(s));
@@ -37,7 +67,9 @@ export function parseXmlFeed(xml) {
     const date = parseDate(tag(b, 'pubDate') || tag(b, 'published') || tag(b, 'updated') || tag(b, 'dc:date'));
     const raw = tag(b, 'description') || tag(b, 'summary') || tag(b, 'media:description') || tag(b, 'content:encoded') || tag(b, 'content');
     const videoId = plain(tag(b, 'yt:videoId')) || null;
-    if (title && link) items.push({ title, link: stripCdata(link).trim(), date, summary: plain(raw), videoId });
+    const cleanLink = stripCdata(link).trim();
+    const image = videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : itemImage(b, cleanLink);
+    if (title && link) items.push({ title, link: cleanLink, date, summary: plain(raw), videoId, image });
   }
   return items;
 }
@@ -50,6 +82,7 @@ export function parseWpJson(json) {
     date: Date.parse((p?.date_gmt || p?.date || '') + (p?.date_gmt ? 'Z' : '')) || 0,
     summary: plain(p?.excerpt?.rendered),
     videoId: null,
+    image: cleanImage(p?.jetpack_featured_media_url || p?._embedded?.['wp:featuredmedia']?.[0]?.source_url, p?.link),
   })).filter((i) => i.title && i.link);
 }
 
@@ -72,7 +105,7 @@ export function feedLinksFromHtml(html, base) {
 }
 
 export const FALLBACK_PATHS = ['feed/', 'rss', 'rss.xml', 'feed.xml', 'atom.xml', 'blog/feed/', 'news/feed/'];
-export const WP_API_PATH = 'wp-json/wp/v2/posts?per_page=20&_fields=title,link,date_gmt,excerpt';
+export const WP_API_PATH = 'wp-json/wp/v2/posts?per_page=20&_embed=wp:featuredmedia&_fields=title,link,date_gmt,excerpt,jetpack_featured_media_url,_links,_embedded';
 
 // ---- Page reader for sites without a feed ----
 // Collects links whose path matches `match` from a news listing page, and looks
@@ -128,7 +161,12 @@ export function parsePage(html, pageUrl, match) {
     const after = plain(body.slice(aRe.lastIndex, aRe.lastIndex + 400));
     const key = u.origin + u.pathname.replace(/\/$/, '');
     const prev = found.get(key);
-    const item = prev || { link: key, title: '', date: 0, summary: '', videoId: null, order: found.size };
+    const item = prev || { link: key, title: '', date: 0, summary: '', videoId: null, image: null, order: found.size };
+    if (!item.image) {
+      const zone = m[2] + (anchorPos < m.index ? body.slice(anchorPos, m.index) : '');
+      const im = zone.match(/<img\b[^>]*>/i);
+      if (im) item.image = cleanImage(attr(im[0], 'src') || attr(im[0], 'data-src'), pageUrl);
+    }
     if (title.length > item.title.length && !/^(read|learn|view|see|more)\b.{0,12}$/i.test(title)) item.title = title;
     if (summary && !item.summary) item.summary = summary;
     if (!item.before && !item.after) {
@@ -148,4 +186,17 @@ export function parsePage(html, pageUrl, match) {
   return list
     .map((i) => ({ ...i, title: i.title.replace(DATE_RE, '').replace(/\s{2,}/g, ' ').replace(/^[\s|·•–-]+|[\s|·•–-]+$/g, '') }))
     .filter((i) => i.title.length >= 12).slice(0, 40);
+}
+
+// The picture an article page shares for social previews (og:image / twitter:image)
+export function pageImage(html, base) {
+  const head = html.slice(0, 200000);
+  for (const t of head.match(/<meta\b[^>]*>/gi) || []) {
+    const key = (attr(t, 'property') || attr(t, 'name')).toLowerCase();
+    if (key === 'og:image' || key === 'og:image:url' || key === 'og:image:secure_url' || key === 'twitter:image' || key === 'twitter:image:src') {
+      const u = cleanImage(attr(t, 'content'), base);
+      if (u) return u;
+    }
+  }
+  return null;
 }
