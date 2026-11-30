@@ -23,7 +23,7 @@ function d1(sqlite) {
       const r = s.run(...st.args); return { meta: { changes: Number(r.changes) } };
     };
     return {
-      bind(...a) { st.args = a.map((v) => (v === undefined ? null : v)); return this; },
+      bind(...a) { if (a.length > 100) throw new Error('D1 limit: more than 100 bound values'); st.args = a.map((v) => (v === undefined ? null : v)); return this; },
       async all() { return run('all'); },
       async first(col) { const r = run('first'); return col ? (r ? r[col] : null) : r; },
       async run() { return run('run'); },

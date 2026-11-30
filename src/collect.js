@@ -17,7 +17,8 @@ export async function collect(env, { now = Date.now(), force = false } = {}) {
   const db = env.DB;
   const log = [];
   const hasSources = await db.prepare('SELECT COUNT(*) AS n FROM sources').first('n');
-  if (!hasSources || force || new Date(now).getUTCMinutes() < 5) {
+  const inDb = await db.prepare(`SELECT COUNT(*) AS n FROM sources WHERE id IN (SELECT value FROM json_each(?))`).bind(JSON.stringify(SOURCES.map((s) => s.id))).first('n');
+  if (!hasSources || force || inDb !== SOURCES.length || new Date(now).getUTCMinutes() < 5) {
     await syncSources(db);
     await reassess(db, now);
   }
@@ -76,7 +77,8 @@ export async function syncSources(db) {
   });
   // Remove sources that were taken out of config.js
   const ids = SOURCES.map((s) => s.id);
-  stmts.push(db.prepare(`DELETE FROM sources WHERE id NOT IN (${ids.map(() => '?').join(',')})`).bind(...ids));
+  // One JSON value instead of 100+ separate values (D1 allows at most 100 per query)
+  stmts.push(db.prepare('DELETE FROM sources WHERE id NOT IN (SELECT value FROM json_each(?))').bind(JSON.stringify(ids)));
   await db.batch(stmts);
 }
 
