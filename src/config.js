@@ -206,7 +206,7 @@ export const EXCLUDE_TERMS = [
   'film and video', 'prepared food and beverage',
   // Round-ups and filler posts
   "this week's top stories", 'this week’s top stories', 'top stories this week', 'photo of the day', 'week in review',
-  'weekly roundup', 'weekly round-up', 'contest winner', 'giveaway', 'sponsored content', 'sponsorship opportunities',
+  'weekly roundup', 'weekly round-up', 'news roundup', 'news round-up', 'daily roundup', 'contest winner', 'giveaway', 'sponsored content', 'sponsorship opportunities',
   'golf tournament', 'holiday luncheon', 'call for nominations', 'announcing the passing',
 ];
 

@@ -21,6 +21,7 @@ export function cleanImage(u, base) {
     if (url.protocol === 'http:') url.protocol = 'https:';
     if (url.protocol !== 'https:') return null;
     const s = url.toString();
+    if (url.pathname.endsWith('/') || !/\.[a-z0-9]{3,4}$|\/[^/.]{6,}$/i.test(url.pathname)) return null; // a folder, not an image file
     if (/(pixel|spacer|blank|tracking|feedburner|gravatar|emoji|\/icons?\/|logo|1x1|\.svg(\?|$)|\.gif(\?|$))/i.test(s)) return null;
     return s.length < 1000 ? s : null;
   } catch { return null; }

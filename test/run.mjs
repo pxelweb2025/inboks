@@ -200,7 +200,7 @@ ok('reads feed pictures (media, enclosure, inline)', () => assert.deepEqual(pf.m
 ok('YouTube items get the video thumbnail', () => assert.equal(yt[0].image, 'https://i.ytimg.com/vi/FG4RuSodhsE/hqdefault.jpg'));
 ok('WordPress featured image is read', () => assert.equal(parseWpJson([{ title: { rendered: 'A WordPress post title' }, link: 'https://w.ca/p', jetpack_featured_media_url: 'https://w.ca/f.jpg' }])[0].image, 'https://w.ca/f.jpg'));
 ok('reads og:image from an article page', () => assert.equal(pageImage('<head><meta property="og:image" content="//cdn.x.ca/a.jpg"></head>', 'https://x.ca/story'), 'https://cdn.x.ca/a.jpg'));
-ok('rejects non-web and tracking images', () => { assert.equal(cleanImage('javascript:alert(1)'), null); assert.equal(cleanImage('https://x.ca/logo.png'), null); assert.equal(cleanImage('data:image/png;base64,AAA'), null); });
+ok('rejects non-web and tracking images', () => { assert.equal(cleanImage('javascript:alert(1)'), null); assert.equal(cleanImage('https://x.ca/logo.png'), null); assert.equal(cleanImage('data:image/png;base64,AAA'), null); assert.equal(cleanImage('https://cdn.x.com/sites/default/files/'), null); assert.ok(cleanImage('https://i.ytimg.com/vi/abc/hqdefault.jpg')); });
 ok('news pages: picture inside the story link', () => assert.equal(parsePage('<a href="/news/view/some-story-slug"><img src="/i/p.jpg"><h4>Some story title here</h4></a>', 'https://c.ca/news', '^/news/view/[a-z0-9-]+$')[0].image, 'https://c.ca/i/p.jpg'));
 
 console.log('Tighter filter');
