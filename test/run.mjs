@@ -182,6 +182,10 @@ ok('"Read More" stories get their own dates', () => assert.deepEqual(rm.map((i) 
 ok('"Read More" stories get the teaser as summary', () => { assert.match(rm[0].summary, /^A look at what the latest condo market/); assert.ok(!/old teaser/.test(rm[0].summary)); });
 ok('relative links resolve to full addresses', () => assert.equal(rm[1].link, 'https://ccihuronia.com/news/view/manager-participation'));
 
+const based = `<html><head><base href="/"></head><body><hr><a href="publications/cm-magazine/article/629"><h4>Smarter Maintenance for Lasting Value</h4><h6>Building Longevity</h6></a></body></html>`;
+const bp = parsePage(based, 'https://acmo.org/publications/cm-magazine', '^/publications/cm-magazine/article/\\d+$');
+ok('follows the page base address for relative links', () => { assert.equal(bp.length, 1); assert.equal(bp[0].title, 'Smarter Maintenance for Lasting Value'); assert.equal(bp[0].link, 'https://acmo.org/publications/cm-magazine/article/629'); });
+
 console.log('Tighter filter');
 const cu = { category: 'insurance', filter: 'condo' };
 ok('drops a company AGM story', () => assert.equal(assess({ title: 'Stronger Together: ServiceMaster Restore Showcases National CAT Response at 2026 AGM', summary: '' }, cu).keep, false));

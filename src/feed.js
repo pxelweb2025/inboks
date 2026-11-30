@@ -87,6 +87,9 @@ function toTime(s) {
 
 export function parsePage(html, pageUrl, match) {
   const re = new RegExp(match, 'i');
+  // Honour <base href> — some sites write links relative to the site root this way
+  const baseTag = html.match(/<base\b[^>]*\shref\s*=\s*["']([^"']+)["']/i);
+  if (baseTag) { try { pageUrl = new URL(decodeEntities(baseTag[1]), pageUrl).toString(); } catch {} }
   let host;
   try { host = new URL(pageUrl).hostname.replace(/^www\./, ''); } catch { return []; }
   // Ignore page chrome where nav links live
@@ -100,7 +103,9 @@ export function parsePage(html, pageUrl, match) {
     let u;
     try { u = new URL(decodeEntities(href), pageUrl); } catch { continue; }
     if (u.hostname.replace(/^www\./, '') !== host || !re.test(u.pathname.replace(/\/$/, ''))) continue;
-    let title = plain(m[2]);
+    // If the link wraps a heading (title + subtitle), the first heading is the title
+    const innerHead = m[2].match(/<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/i);
+    let title = plain(innerHead ? innerHead[1] : m[2]);
     let summary = '';
     let anchorPos = m.index; // where this story starts on the page (for finding its date)
     // "Read more" style links: take the title from the nearest heading above the link,

@@ -106,7 +106,7 @@ async function get(url, budget, accept) {
   const res = await fetch(url, {
     headers: { 'User-Agent': USER_AGENT, Accept: accept || 'application/rss+xml, application/atom+xml, application/xml, text/xml, text/html;q=0.8, */*;q=0.5' },
     redirect: 'follow',
-    signal: AbortSignal.timeout(10_000),
+    signal: AbortSignal.timeout(accept === 'text/html' ? 20_000 : 10_000),
     cf: { cacheTtl: 300 },
   });
   return res;
