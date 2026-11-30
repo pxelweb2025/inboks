@@ -35,7 +35,7 @@ export default {
     }
 
     // Live status for checking the collector (never cached)
-    if (url.pathname === '/status.json') {
+    if (url.pathname === '/status.json' || url.pathname.startsWith('/status/live')) {
       const db = env.DB;
       await ensureSchema(db);
       const counts = (await db.prepare('SELECT status, COUNT(*) AS n FROM sources GROUP BY status').all()).results;
@@ -49,8 +49,9 @@ export default {
     }
 
     // Diagnose a page-reader source: what does the site send our collector? (configured sources only)
-    if (url.pathname === '/status/page') {
-      const src = SOURCES.find((x) => x.id === url.searchParams.get('id') && x.page);
+    if (url.pathname.startsWith('/status/page')) {
+      const pid = url.searchParams.get('id') || url.pathname.split('/')[3];
+      const src = SOURCES.find((x) => x.id === pid && x.page);
       if (!src) return new Response('unknown source', { status: 404 });
       const r = await fetch(src.page.url, { headers: { 'User-Agent': 'InboksBot/1.0 (+https://inboks.ca/sources)', Accept: 'text/html' }, redirect: 'follow' });
       const body = await r.text();
