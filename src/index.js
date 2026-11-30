@@ -3,6 +3,8 @@ import { collect } from './collect.js';
 import { CATEGORY } from './config.js';
 import * as R from './render.js';
 import { SCHEMA } from './schema.js';
+import { SOURCES } from './config.js';
+import { parsePage } from './feed.js';
 
 // Creates the database tables on first run, so no manual setup is needed.
 let schemaReady = false;
@@ -43,6 +45,21 @@ export default {
       try { collector = JSON.parse((await db.prepare("SELECT value FROM meta WHERE key = 'collector'").first('value')) || 'null'); } catch {}
       const stories = await db.prepare('SELECT COUNT(*) AS n, MAX(collected) AS last FROM stories').first();
       return new Response(JSON.stringify({ now: Date.now(), build: 'status-v1', collector, counts, stories, rows }, null, 1),
+        { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+    }
+
+    // Diagnose a page-reader source: what does the site send our collector? (configured sources only)
+    if (url.pathname === '/status/page') {
+      const src = SOURCES.find((x) => x.id === url.searchParams.get('id') && x.page);
+      if (!src) return new Response('unknown source', { status: 404 });
+      const r = await fetch(src.page.url, { headers: { 'User-Agent': 'InboksBot/1.0 (+https://inboks.ca/sources)', Accept: 'text/html' }, redirect: 'follow' });
+      const body = await r.text();
+      const items = parsePage(body, r.url || src.page.url, src.page.match);
+      const hrefs = [...body.matchAll(/href\s*=\s*["']([^"']+)["']/gi)].map((m) => m[1]).filter((h) => !/\.(css|js|png|jpg|svg|ico|woff2?)(\?|$)/i.test(h));
+      const i = body.search(/news\/view|cm-magazine\/article/i);
+      return new Response(JSON.stringify({ status: r.status, finalUrl: r.url, length: body.length,
+        title: (body.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1], parsed: items.slice(0, 5),
+        sampleHrefs: hrefs.slice(0, 60), snippet: i >= 0 ? body.slice(Math.max(0, i - 900), i + 500) : body.slice(0, 1500) }, null, 1),
         { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
     }
 
