@@ -12,7 +12,7 @@ crons = ["*/5 * * * *"]
 binding = "DB"
 database_name = "inboks"
 # Replace with the id Cloudflare shows after: npx wrangler d1 create inboks
-database_id = "REPLACE_WITH_YOUR_DATABASE_ID"
+database_id = "559a077b-851d-4731-a437-6c7587d6aac3"
 
 [vars]
 SITE_URL = "https://inboks.ca"
