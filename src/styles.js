@@ -16,7 +16,7 @@ h1,h2,h3{font-family:"Space Grotesk",Inter,system-ui,sans-serif;letter-spacing:-
 .logo{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:26px;letter-spacing:-.03em;display:inline-flex;align-items:center;gap:10px}
 .logo svg{flex:none}
 .logo .wm span{color:var(--accent)}
-.tag{font-size:13px;color:var(--muted)}
+.tag{font-size:17px;font-weight:500;color:var(--ink2)}
 .grow{flex:1}
 .search{display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--soft);flex:0 1 320px}
 .search input{border:0;background:transparent;font:inherit;font-size:14px;flex:1;min-width:0;outline:none;color:var(--ink)}
@@ -34,7 +34,7 @@ h1,h2,h3{font-family:"Space Grotesk",Inter,system-ui,sans-serif;letter-spacing:-
 /* Sections */
 main{padding:28px 0 64px}
 .head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 18px}
-.head h1{font-size:40px;line-height:1.1;letter-spacing:-.03em}
+.head h1{font-size:28px;line-height:1.15;letter-spacing:-.02em}
 .head h2{font-size:26px}
 .meta{font-size:13px;color:var(--muted)}
 .more{font-size:14px;font-weight:600;color:var(--accent)}
@@ -42,13 +42,13 @@ main{padding:28px 0 64px}
 section{margin-bottom:48px}
 
 /* Lead + side */
-.lead-row{display:flex;flex-wrap:wrap;gap:24px}
+.lead-row{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
 .lead{flex:999 1 560px;min-width:0;border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
-.lead .cover{color:#fff;padding:36px;min-height:260px;display:flex;flex-direction:column;justify-content:space-between;gap:28px}
-.lead h2{font-size:clamp(28px,3.6vw,44px);line-height:1.08;letter-spacing:-.03em;max-width:760px}
-.lead .body{padding:22px 36px 28px;display:flex;flex-direction:column;gap:16px}
-.lead p{margin:0;font-size:17px;color:var(--ink2);max-width:700px}
-.pill{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;background:rgba(255,255,255,.18);padding:6px 12px;border-radius:999px}
+.lead .cover{color:#fff;padding:20px 26px;display:flex;flex-direction:column;justify-content:space-between;gap:14px}
+.lead h2{font-size:clamp(20px,2vw,26px);line-height:1.2;letter-spacing:-.01em;max-width:760px}
+.lead .body{padding:14px 26px 18px;display:flex;flex-direction:column;gap:12px}
+.lead p{margin:0;font-size:15px;color:var(--ink2);max-width:700px}
+.pill{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;background:rgba(255,255,255,.18);padding:4px 10px;border-radius:999px}
 .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .side{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:16px}
 .box{border:1px solid var(--line);border-radius:18px;padding:22px}
@@ -65,9 +65,9 @@ section{margin-bottom:48px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
 .card{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;background:var(--bg);transition:box-shadow .15s}
 .card:hover{box-shadow:0 6px 24px rgba(15,26,42,.08)}
-.card .cover{color:#fff;height:92px;padding:14px 18px;display:flex;justify-content:space-between;align-items:flex-start}
+.card .cover{color:#fff;height:64px;padding:12px 16px;display:flex;justify-content:space-between;align-items:flex-start}
 .card .cat{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
-.card .mk{font-family:"Space Grotesk",sans-serif;font-size:38px;font-weight:700;opacity:.35;line-height:1}
+.card .mk{font-family:"Space Grotesk",sans-serif;font-size:30px;font-weight:700;opacity:.35;line-height:1}
 .card .in{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
 .card h3{font-size:18px;line-height:1.28}
 .card p{margin:0;font-size:14px;color:var(--ink2)}
@@ -106,7 +106,7 @@ footer nav{display:flex;gap:24px;flex-wrap:wrap}
   .wrap{padding:0 16px}
   .tag,.search,.bar .btn{display:none}
   .bar{padding:12px 0}
-  .head h1{font-size:30px}
+  .head h1{font-size:24px}
   main{padding:18px 0 96px}
   .lead .cover,.lead .body{padding-left:22px;padding-right:22px}
   .home .lead-row,.home .latest{display:none}
