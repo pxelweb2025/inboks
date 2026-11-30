@@ -46,7 +46,8 @@ export default {
     } catch (e) {
       console.error(e);
       const detail = String(e?.message || e).slice(0, 300);
-      res = new Response(`Something went wrong. Please try again shortly.\n\nDetails: ${detail}`, { status: 500, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
+      const dbg = url.searchParams.has('diag');
+      res = new Response(`Something went wrong. Please try again shortly.\n\nDetails: ${detail}${dbg ? '\n\n' + String(e?.stack || '').slice(0, 1500) : ''}`, { status: dbg ? 200 : 500, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
     }
     if (res.status === 200 && !url.pathname.startsWith('/search')) {
       res.headers.set('cache-control', 'public, max-age=300');
