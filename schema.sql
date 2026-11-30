@@ -52,6 +52,9 @@ CREATE TRIGGER IF NOT EXISTS stories_au AFTER UPDATE ON stories BEGIN
   INSERT INTO stories_fts(rowid, title, summary) VALUES (new.id, new.title, new.summary);
 END;
 
+-- Small key/value store (collector status)
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+
 -- "Coming into force" dates shown on the homepage. Edit freely.
 CREATE TABLE IF NOT EXISTS keydates (
   id      INTEGER PRIMARY KEY AUTOINCREMENT,

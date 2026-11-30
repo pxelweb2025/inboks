@@ -292,13 +292,14 @@ export function keyDatesPage(env, { dates }) {
   return layout(env, { title: 'Key dates for Ontario condominiums', description: 'Upcoming Condominium Act and regulatory changes for Ontario boards, managers and owners.', path: '/key-dates', body, tab: 'dates' });
 }
 
-export function sourcesPage(env, { sources }) {
+export function sourcesPage(env, { sources, collector }) {
   const label = { ok: ['ok', 'Active'], new: ['wait', 'Starting'], nofeed: ['off', 'No feed found'], error: ['off', 'Temporarily unavailable'], disabled: ['off', 'Not collected yet'], needs_id: ['wait', 'Setting up'] };
   const byCat = CATEGORIES.map((c) => ({ c, list: sources.filter((s) => s.category === c.slug) })).filter((x) => x.list.length);
   const body = `<div class="head"><h1>Our sources</h1></div>
   <p class="intro">Inboks lists headlines and short summaries from these publishers and links to their original articles. We check each source about once an hour. Publishers can ask to be added or removed at any time.</p>
+  ${collector ? `<p class="meta" style="margin:-12px 0 24px">Collector last ran ${niceDate(collector.at)} · ${collector.ok ? 'OK' : 'with a problem'}${collector.ok ? '' : ` — ${esc((collector.log || []).find((l) => /fail/.test(l)) || '')}`}</p>` : ''}
   ${byCat.map(({ c, list }) => `<section><h2 style="font-size:22px;margin-bottom:10px">${esc(c.name)}</h2><div class="tablewrap"><table class="src"><thead><tr><th>Source</th><th>Status</th><th>Last checked</th></tr></thead><tbody>
-  ${list.map((s) => { const [k, t] = label[s.status] || ['wait', s.status]; return `<tr><td><a href="/source/${esc(s.id)}">${esc(s.name)}</a>${s.corporate ? '<span class="corp">Company</span>' : ''}</td><td><span class="st ${k}">${esc(t)}</span></td><td class="meta">${s.last_checked ? niceDate(s.last_checked) : '—'}</td></tr>`; }).join('')}
+  ${list.map((s) => { const [k, t] = label[s.status] || ['wait', s.status]; return `<tr><td><a href="/source/${esc(s.id)}">${esc(s.name)}</a>${s.corporate ? '<span class="corp">Company</span>' : ''}</td><td><span class="st ${k}" title="${esc(s.note || s.error || '')}">${esc(t)}</span></td><td class="meta">${s.last_checked ? niceDate(s.last_checked) : '—'}</td></tr>`; }).join('')}
   </tbody></table></div></section>`).join('')}`;
   return layout(env, { title: 'Our sources', description: 'The publishers, regulators, law firms and engineers Inboks collects Ontario condominium news from.', path: '/sources', body });
 }

@@ -19,8 +19,13 @@ export async function collect(env, { now = Date.now(), force = false } = {}) {
   const hasSources = await db.prepare('SELECT COUNT(*) AS n FROM sources').first('n');
   const inDb = await db.prepare(`SELECT COUNT(*) AS n FROM sources WHERE id IN (SELECT value FROM json_each(?))`).bind(JSON.stringify(SOURCES.map((s) => s.id))).first('n');
   if (!hasSources || force || inDb !== SOURCES.length || new Date(now).getUTCMinutes() < 5) {
-    await syncSources(db);
-    await reassess(db, now);
+    try {
+      await syncSources(db);
+      const removed = await reassess(db, now);
+      log.push(`refresh: sources synced, ${removed} stories removed by filter`);
+    } catch (e) {
+      log.push(`refresh failed: ${String(e?.message || e).slice(0, 300)}`);
+    }
   }
 
   const due = await db.prepare(`

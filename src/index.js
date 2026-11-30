@@ -8,8 +8,8 @@ import { SCHEMA } from './schema.js';
 let schemaReady = false;
 async function ensureSchema(db) {
   if (schemaReady) return;
-  const have = await db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name IN ('sources','stories','stories_fts','keydates')").first('n');
-  if (have < 4) {
+  const have = await db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name IN ('sources','stories','stories_fts','keydates','meta')").first('n');
+  if (have < 5) {
     for (const sql of SCHEMA) await db.prepare(sql).run();
   }
   schemaReady = true;
@@ -57,7 +57,22 @@ export default {
   },
 
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(ensureSchema(env.DB).then(() => collect(env)).then((log) => log.length && console.log(log.join('\n'))));
+    ctx.waitUntil((async () => {
+      const at = Date.now();
+      let status;
+      try {
+        await ensureSchema(env.DB);
+        const log = await collect(env);
+        status = { at, ok: !log.some((l) => /refresh failed/.test(l)), log: log.slice(0, 12) };
+      } catch (e) {
+        status = { at, ok: false, log: [`collector failed: ${String(e?.message || e).slice(0, 300)}`] };
+      }
+      console.log(JSON.stringify(status));
+      try {
+        await env.DB.prepare("INSERT INTO meta (key, value) VALUES ('collector', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+          .bind(JSON.stringify(status)).run();
+      } catch {}
+    })());
   },
 };
 
@@ -140,8 +155,10 @@ async function route(url, env) {
   }
   if (path === '/key-dates') return html(R.keyDatesPage(env, { dates: await upcomingDates(db, now) }));
   if (path === '/sources') {
-    const sources = (await db.prepare('SELECT id, name, category, status, corporate, last_checked FROM sources ORDER BY name').all()).results || [];
-    return html(R.sourcesPage(env, { sources }));
+    const sources = (await db.prepare('SELECT id, name, category, status, corporate, last_checked, error, note FROM sources ORDER BY name').all()).results || [];
+    let collector = null;
+    try { collector = JSON.parse((await db.prepare("SELECT value FROM meta WHERE key = 'collector'").first('value')) || 'null'); } catch {}
+    return html(R.sourcesPage(env, { sources, collector }));
   }
   if (path === '/saved') return html(R.savedPage(env));
   if (path === '/about') return html(R.aboutPage(env));
