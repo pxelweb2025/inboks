@@ -32,6 +32,20 @@ export default {
       return new Response(log.join('\n') || 'Nothing due right now.', { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
     }
 
+    // Live status for checking the collector (never cached)
+    if (url.pathname === '/status.json') {
+      const db = env.DB;
+      await ensureSchema(db);
+      const counts = (await db.prepare('SELECT status, COUNT(*) AS n FROM sources GROUP BY status').all()).results;
+      const rows = (await db.prepare(`SELECT id, status, feed_type, last_checked, error FROM sources
+        WHERE id IN ('tarion','acmo','acmo-news','cci','ccito','ccieo','ccihur','ccilon','onnews-mpbsdp','onnews-mmah','statcan-housing','statcan-construction','cmrao','orr','statcan','onnews')`).all()).results;
+      let collector = null;
+      try { collector = JSON.parse((await db.prepare("SELECT value FROM meta WHERE key = 'collector'").first('value')) || 'null'); } catch {}
+      const stories = await db.prepare('SELECT COUNT(*) AS n, MAX(collected) AS last FROM stories').first();
+      return new Response(JSON.stringify({ now: Date.now(), build: 'status-v1', collector, counts, stories, rows }, null, 1),
+        { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+    }
+
     // Short edge cache for anonymous page views
     const cache = caches.default;
     const cacheKey = new Request(url.toString(), { method: 'GET' });
