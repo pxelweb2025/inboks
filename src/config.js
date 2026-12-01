@@ -48,7 +48,7 @@ export const FIRE_WORDS = ['fire', 'fires', 'firefighter', 'firefighters', 'fire
   'smoke alarm', 'smoke alarms', 'carbon monoxide', 'sprinkler', 'sprinklers', 'evacuation', 'fire alarm'];
 
 // Sources that publish on many subjects: each story is filed under the topic its words fit best
-export const ROUTED = new Set(['acmo', 'acmo-news', 'cci', 'ccito', 'ccieo', 'ccigr', 'ccihur', 'ccilon', 'tocondonews', 'condobiz',
+export const ROUTED = new Set(['acmo', 'acmo-news', 'cci', 'ccito', 'ccieo', 'ccigr', 'ccihur', 'ccilon', 'condobiz',
   'cpm', 'cfmd', 'fcm', 'boma']);
 export const ROUTE_TOPICS = ['governance', 'regulation', 'building', 'fire', 'ev', 'insurance', 'market'];
 
@@ -120,7 +120,6 @@ export const SOURCES = [
     { page: { url: 'https://ccihuronia.com/news#v2', match: '^/news/view/[a-z0-9-]+$' } }),
   S('ccilon', 'CCI London', 'https://ccilondon.ca', 'governance', 'all',
     { disabled: 'The chapter news page only lists old event and sponsorship notices (last post 2024). Its podcast is covered by Condos Unplugged videos.' }),
-  S('tocondonews', 'Toronto Condo News', 'https://tocondonews.com', 'governance', 'all'),
   S('condobiz', 'CondoBusiness (REMI Network)', 'https://www.reminetwork.com/condobusiness/', 'governance', 'all'),
   S('cpm', 'Canadian Property Management', 'https://www.reminetwork.com/canadian-property-management/', 'building', 'topic'),
   S('cfmd', 'Canadian Facility Management & Design', 'https://www.reminetwork.com/canadian-facility-management-design/', 'building', 'topic'),
