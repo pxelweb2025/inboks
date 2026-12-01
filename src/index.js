@@ -238,6 +238,15 @@ async function route(url, env) {
     return html(R.topicPage(env, { cat, stories, page, hasMore, now }));
   }
 
+  if ((m = path.match(/^\/story\/(\d{1,10})(?:-[a-z0-9-]*)?$/))) {
+    const s = await db.prepare(`SELECT ${STORY_COLS} ${FROM} WHERE s.id = ?`).bind(Number(m[1])).first();
+    if (!s) return html(R.notFoundPage(env), 404);
+    const want = R.storyPath(s);
+    if (path !== want) return Response.redirect(new URL(want, url).toString(), 301);
+    const more = (await db.prepare(`SELECT ${STORY_COLS} ${FROM} WHERE s.category = ? AND s.id != ? ORDER BY s.published DESC LIMIT 6`).bind(s.category, s.id).all()).results || [];
+    return html(R.storyPage(env, { s, more, now }));
+  }
+
   if ((m = path.match(/^\/source\/([a-z0-9-]+)$/))) {
     const src = await db.prepare('SELECT * FROM sources WHERE id = ?').bind(m[1]).first();
     if (!src) return html(R.notFoundPage(env), 404);

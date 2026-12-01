@@ -42,7 +42,7 @@ const mark = (size, bg = '#0F1A2A') => `<svg width="${size}" height="${size}" vi
 
 const ldJson = (obj) => `<script type="application/ld+json">${JSON.stringify(obj).replace(/</g, '\\u003c')}</script>`;
 
-export function layout(env, { title, description, path, body, active = '', tab = 'feed', noindex = false, ld = [], extraHead = '' }) {
+export function layout(env, { title, description, path, body, active = '', tab = 'feed', noindex = false, ld = [], extraHead = '', image = '', ogType = 'website' }) {
   const site = env.SITE_URL.replace(/\/$/, '');
   const full = title ? `${title} · ${env.SITE_NAME}` : `${env.SITE_NAME} — Ontario condominium news`;
   const canon = site + path;
@@ -57,12 +57,12 @@ export function layout(env, { title, description, path, body, active = '', tab =
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${esc(canon)}">
 ${noindex ? '<meta name="robots" content="noindex,follow">' : '<meta name="robots" content="index,follow,max-snippet:-1">'}
-<meta property="og:type" content="website">
+<meta property="og:type" content="${ogType}">
 <meta property="og:site_name" content="${esc(env.SITE_NAME)}">
 <meta property="og:title" content="${esc(full)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${esc(canon)}">
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}">
 <meta name="theme-color" content="#FFFFFF">
 <script>(function(){var t;try{t=localStorage.getItem('inboks.theme')}catch(e){}if(t!=='light'&&t!=='dark'){t=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t);if(t==='dark'){var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content','#0B121B')}})();</script>
 <link rel="icon" href="${FAVICON}">
@@ -74,7 +74,7 @@ ${noindex ? '<meta name="robots" content="noindex,follow">' : '<meta name="robot
 <meta name="apple-mobile-web-app-title" content="${esc(env.SITE_NAME)}">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="application-name" content="${esc(env.SITE_NAME)}">
-<meta property="og:image" content="${esc(site)}/icon.svg">
+<meta property="og:image" content="${image ? esc(image) : `${esc(site)}/icons/icon-512.png`}">
 <link rel="alternate" type="application/rss+xml" title="${esc(env.SITE_NAME)}" href="${site}/feed.xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -170,8 +170,9 @@ const CLIENT_JS = `
     var b=e.target.closest('[data-save]');
     if(b){var d=JSON.parse(b.getAttribute('data-save')),a=load(),i=a.findIndex(function(x){return x.url===d.url});if(i>-1)a.splice(i,1);else a.unshift(d);store(a);mark();return}
     var s=e.target.closest('[data-share]');
-    if(s){var u=s.getAttribute('data-share'),t=s.getAttribute('data-title');if(navigator.share){navigator.share({title:t,url:u}).catch(function(){})}else if(navigator.clipboard){navigator.clipboard.writeText(u);s.setAttribute('aria-label','Link copied')}}
+    if(s){var u=new URL(s.getAttribute('data-share'),location.href).href,t=s.getAttribute('data-title');if(navigator.share){navigator.share({title:t,url:u}).catch(function(){})}else if(navigator.clipboard){navigator.clipboard.writeText(u).then(function(){toast('Link copied. Paste it anywhere to share this story.')}).catch(function(){toast(u)})}else{toast(u)}}
   });
+  function toast(msg){var t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.className='toast';t.setAttribute('role','status');document.body.appendChild(t)}t.textContent=msg;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on')},3200)}
   mark();
   var tb=document.getElementById('theme-toggle'),root=document.documentElement;
   var label=function(){var d=root.getAttribute('data-theme')==='dark';tb.setAttribute('aria-label',d?'Switch to light mode':'Switch to dark mode');tb.setAttribute('title',d?'Light mode':'Dark mode')};
@@ -219,7 +220,10 @@ function saveBtn(s, cls = 'icon save') {
   const d = JSON.stringify({ url: s.url, title: s.title, source: s.source_name });
   return `<button class="${cls}" type="button" aria-label="Save story" aria-pressed="false" data-save="${esc(d)}">${I.save}</button>`;
 }
-const shareBtn = (s, cls = 'icon') => `<button class="${cls}" type="button" aria-label="Share story" data-share="${esc(s.url)}" data-title="${esc(s.title)}">${I.share}</button>`;
+// Each story's own page on Inboks, e.g. /story/412-new-rules-for-owners-meetings
+export const slug = (t) => String(t || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70).replace(/-+$/, '');
+export const storyPath = (s) => `/story/${s.id}${slug(s.title) ? '-' + slug(s.title) : ''}`;
+const shareBtn = (s, cls = 'icon') => `<button class="${cls}" type="button" aria-label="Share story" data-share="${esc(storyPath(s))}" data-title="${esc(s.title)}">${I.share}</button>`;
 const corpTag = (s) => (s.corporate ? '<span class="corp">Company announcement</span>' : '');
 const out = (s) => `href="${esc(s.url)}" rel="noopener"`;
 
@@ -239,7 +243,7 @@ export function card(s, now) {
     <div class="meta"><a href="/source/${esc(s.source_id)}">${esc(s.source_name)}</a> · <time datetime="${new Date(s.published).toISOString()}">${niceDate(s.published, now)}</time>${corpTag(s)}</div>
     <h3><a ${out(s)}>${esc(s.title)}</a></h3>
     ${s.summary ? `<p>${esc(s.summary)}</p>` : ''}
-    <div class="foot"><span></span>${saveBtn(s)}</div>
+    <div class="foot"><span></span><span class="row" style="gap:6px">${shareBtn(s, 'icon save')}${saveBtn(s)}</span></div>
   </div>
 </article>`;
 }
@@ -348,6 +352,38 @@ export function topicPage(env, { cat, stories, page, hasMore, now }) {
     { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: site + '/' },
       { '@type': 'ListItem', position: 2, name: cat.name, item: `${site}/topic/${cat.slug}` }] }],
+  });
+}
+
+export function storyPage(env, { s, more, now }) {
+  const site = env.SITE_URL.replace(/\/$/, '');
+  const c = CATEGORY[s.category] || CATEGORIES[0];
+  const path = storyPath(s);
+  const desc = s.summary ? s.summary.slice(0, 200) : `${s.title}, from ${s.source_name}. Ontario condominium news on Inboks.`;
+  const body = `<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> › <a href="/topic/${c.slug}">${esc(c.name)}</a></nav>
+<article class="lead story">
+  <div class="cover${s.image ? ' has-pic' : ''}" style="background:${c.color}">${pic(s, 'bg', true)}
+    <div class="row" style="justify-content:space-between"><a class="pill" href="/topic/${c.slug}" style="color:#fff">${esc(c.name)}</a></div>
+    <div>
+      <div style="font-size:14px;opacity:.92;margin-bottom:8px"><a href="/source/${esc(s.source_id)}" style="color:#fff">${esc(s.source_name)}</a> · <time datetime="${new Date(s.published).toISOString()}">${niceDate(s.published, now)}</time></div>
+      <h1>${esc(s.title)}</h1>
+    </div>
+  </div>
+  <div class="body">
+    ${s.summary ? `<p>${esc(s.summary)}</p>` : ''}${corpTag(s)}
+    <div class="row"><a class="btn dark" ${out(s)}>Read the full story at ${esc(s.source_name)}</a>${saveBtn(s, 'icon')}${shareBtn(s)}</div>
+    <p class="note">Inboks shows the headline and a short summary. The full article is published by ${esc(s.source_name)}.</p>
+  </div>
+</article>
+${more.length ? `<div class="head" style="margin-top:36px"><h2>More in ${esc(c.name)}</h2><a class="more" href="/topic/${c.slug}">See all →</a></div>
+<div class="grid">${more.map((x) => card(x, now)).join('')}</div>` : ''}`;
+  return layout(env, {
+    title: s.title, description: desc, path, body, active: c.slug, tab: 'topics', noindex: true,
+    image: s.image || '', ogType: 'article',
+    ld: [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: site + '/' },
+      { '@type': 'ListItem', position: 2, name: c.name, item: `${site}/topic/${c.slug}` },
+      { '@type': 'ListItem', position: 3, name: s.title, item: site + path }] }],
   });
 }
 

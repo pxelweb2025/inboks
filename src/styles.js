@@ -58,6 +58,18 @@ section{margin-bottom:48px}
 .lead .body{padding:16px 30px 20px;display:flex;flex-direction:column;gap:14px}
 .lead p{margin:0;font-size:16px;color:var(--ink2);max-width:700px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:3em}
 .lead[hidden]{display:none}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--solid);color:var(--on-solid);padding:12px 18px;border-radius:12px;font-size:14px;max-width:calc(100% - 32px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;overflow-wrap:anywhere}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:720px){.toast{bottom:96px}}
+.crumbs{font-size:14px;color:var(--ink2);margin:0 0 14px}
+.crumbs a{color:var(--ink2)}
+.story{max-width:860px}
+.story .cover{min-height:260px;justify-content:space-between}
+.story .cover.has-pic{min-height:320px}
+.story h1{font-size:clamp(26px,3.2vw,38px);line-height:1.15;letter-spacing:-.02em;color:#fff;margin:0}
+.story .body p{display:block;-webkit-line-clamp:unset;min-height:0;font-size:17px;line-height:1.6}
+.story .body p.note{font-size:13px;color:var(--ink2)}
+@media (max-width:720px){.story .cover,.story .cover.has-pic{min-height:240px;padding:20px}.story .body{padding:16px 20px 20px}.story .btn.dark{flex:1 1 100%;height:auto;min-height:48px;padding:12px 18px;text-align:center}}
 .lead-rot{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:10px}
 .lead-rot .lead{flex:none}
 .dots{display:flex;justify-content:center;gap:2px}

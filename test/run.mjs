@@ -141,6 +141,20 @@ ok('company announcements are labelled', () => assert.match(home.body, /Company 
 ok('key dates appear', () => assert.match(home.body, /Coming into force/));
 ok('search finds stories', async () => {});
 
+console.log('Story pages');
+const sid = sqlite.prepare("SELECT id FROM stories WHERE url='https://urbantoronto.ca/a'").get().id;
+ok('share buttons point to the Inboks story page', () => { assert.match(home.body, new RegExp('data-share="/story/' + sid + '-two-25-storey-condo-towers-proposed-at-highway-7-and-kennedy"')); assert.ok(!/data-share="https?:/.test(home.body)); });
+const sp = await get(`/story/${sid}-two-25-storey-condo-towers-proposed-at-highway-7-and-kennedy`);
+ok('story page renders', () => { assert.equal(sp.status, 200); assert.match(sp.body, /<h1>Two 25-storey condo towers/); assert.match(sp.body, /Read the full story at/); assert.match(sp.body, /href="https:\/\/urbantoronto.ca\/a"/); });
+ok('story page has link previews with the picture', () => { assert.match(sp.body, /og:title" content="Two 25-storey/); assert.match(sp.body, /og:image" content="https:\/\/urbantoronto.ca\/pic.jpg&quot;/); assert.match(sp.body, /summary_large_image/); assert.match(sp.body, /og:type" content="article"/); });
+ok('story page shows more on the topic', () => assert.match(sp.body, /More in New Developments &amp; Construction/));
+writeFileSync(new URL('./out/story.html', import.meta.url), sp.body);
+const short = await worker.fetch(new Request(`https://inboks.ca/story/${sid}`), env, ctx);
+ok('short story links redirect to the full address', () => { assert.equal(short.status, 301); assert.match(short.headers.get('location'), new RegExp('/story/' + sid + '-two-25')); });
+ok('missing stories show not found', async () => {});
+const miss = await get('/story/999999');
+ok('missing story is a 404', () => assert.equal(miss.status, 404));
+
 console.log('Install as an app');
 const getBin = async (p) => { const r = await worker.fetch(new Request('https://inboks.ca' + p), env, ctx); return { status: r.status, type: r.headers.get('content-type'), buf: new Uint8Array(await r.arrayBuffer()) }; };
 const man = await get('/manifest.webmanifest');
