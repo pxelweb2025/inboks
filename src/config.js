@@ -42,6 +42,10 @@ export const ENERGY_WORDS = ['energy efficiency', 'energy efficient', 'energy sa
   'smart building', 'hot water', 'domestic hot water', 'decarbonization', 'decarbonize', 'electrification', 'insulation',
   'building envelope', 'windows', 'energy benchmarking', 'demand response', 'high-rise', 'multi-unit', 'condo', 'condominium'];
 export const SOLAR_WORDS = ['solar', 'rooftop', 'net metering', 'battery storage', 'distributed energy', 'microgrid'];
+// Fire service videos: keep safety and prevention topics, not staff events or awards
+export const FIRE_SAFETY_TOPICS = ['fire safety', 'fire prevention', 'fire code', 'smoke alarm', 'smoke alarms', 'carbon monoxide', 'co alarm', 'co alarms',
+  'high-rise', 'highrise', 'condo', 'condos', 'apartment', 'apartments', 'evacuation', 'evacuate', 'sprinkler', 'sprinklers', 'fire alarm', 'fire alarms',
+  'lithium', 'e-bike', 'e-bikes', 'battery', 'batteries', 'cooking', 'escape plan', 'fire drill', 'balcony', 'extinguisher', 'safety tips'];
 // Restoration companies' videos: keep the ones about water, flood, fire or mould damage
 export const RESTORATION_WORDS = ['flood', 'flooding', 'water damage', 'water', 'leak', 'leaks', 'mould', 'mold', 'fire', 'smoke', 'storm', 'storms', 'restoration', 'condo', 'dommages', 'eau', 'inondation', 'tempête'];
 // EV Charging: stories from general companies must be about EV charging
@@ -255,7 +259,7 @@ export const SOURCES = [
   S('yt-ccieo', 'CCI Eastern Ontario (videos)', 'https://www.youtube.com/@ccieasternontario', 'video', 'all'),
   S('yt-gowling', 'Gowling WLG — Condo Adviser (videos)', 'https://www.youtube.com/channel/UC42ZE10ihuxVFYiuxlsSjAw', 'video', 'condo', { channel: 'UC42ZE10ihuxVFYiuxlsSjAw' }),
   S('yt-torontofire', 'Toronto Fire Services (videos)', 'https://www.youtube.com/channel/UCyUB8BDUuwOpAInYjza2ZeQ', 'video', 'all',
-    { channel: 'UCyUB8BDUuwOpAInYjza2ZeQ', require: FIRE_WORDS }),
+    { channel: 'UCyUB8BDUuwOpAInYjza2ZeQ', require: FIRE_SAFETY_TOPICS, requireTitle: true }),
   S('yt-pauldavis', 'Paul Davis Canada (videos)', 'https://www.youtube.com/@pauldavisrestorationcanada', 'video', 'all',
     { channel: 'UCdDmAVKqZ6mCTn7R9bPNDeg', corporate: 1, require: RESTORATION_WORDS }),
 ];

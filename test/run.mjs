@@ -155,6 +155,12 @@ const badArt = await get('/art/nothing-1.svg');
 ok('unknown illustrations are not found', () => assert.equal(badArt.status, 404));
 
 const { SOURCES: SOURCES_ALL } = await import('../src/config.js');
+ok('Toronto Fire videos: safety topics kept, staff events dropped', () => {
+  const tf = SOURCES_ALL.find((x) => x.id === 'yt-torontofire');
+  assert.equal(assess({ title: 'Take Our Kids To Work Day 2026 #TOKTWD #Toronto', summary: 'Toronto Fire Services welcomed students.' }, tf).keep, false);
+  assert.equal(assess({ title: 'Team Citation presentation to crews of A322 and P322', summary: 'Toronto Fire' }, tf).keep, false);
+  assert.equal(assess({ title: 'Lithium-ion battery fire safety in your apartment', summary: '' }, tf).keep, true);
+});
 console.log('Training & CPE');
 const tr = await get('/training');
 ok('training page renders', () => { assert.equal(tr.status, 200); assert.match(tr.body, /<h1>Training &amp; CPE<\/h1>/); assert.match(tr.body, /10 CPE credits/); assert.match(tr.body, /Counts for CMRAO CPE/); assert.match(tr.body, /Humber College/); });
