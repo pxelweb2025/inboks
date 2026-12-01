@@ -5,6 +5,7 @@ import * as R from './render.js';
 import { SCHEMA } from './schema.js';
 import { SOURCES } from './config.js';
 import { parsePage } from './feed.js';
+import * as I from './icons.js';
 
 // Creates the database tables on first run, so no manual setup is needed.
 let schemaReady = false;
@@ -67,6 +68,10 @@ export default {
         { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
     }
 
+    // App files (install as an app): no database needed
+    const asset = appAsset(url.pathname, env);
+    if (asset) return asset;
+
     // Short edge cache for anonymous page views
     const cache = caches.default;
     const cacheKey = new Request(url.toString(), { method: 'GET' });
@@ -110,6 +115,66 @@ export default {
     })());
   },
 };
+
+// ---- Installable app: manifest, icons and a small offline-friendly service worker ----
+const ICONS = {
+  '/icons/icon-192.png': I.ICON_192,
+  '/icons/icon-512.png': I.ICON_512,
+  '/icons/icon-maskable-512.png': I.ICON_MASKABLE,
+  '/apple-touch-icon.png': I.APPLE_TOUCH,
+  '/apple-touch-icon-precomposed.png': I.APPLE_TOUCH,
+};
+const pngCache = new Map();
+const png = (b64) => {
+  if (!pngCache.has(b64)) pngCache.set(b64, Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)));
+  return pngCache.get(b64);
+};
+
+export const SW_VERSION = 'v1';
+const SW_JS = `// Inboks service worker: lets the installed app open, and shows a friendly page when offline.
+var C='inboks-${SW_VERSION}';
+var OFFLINE='<!doctype html><html lang="en-CA"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline · Inboks</title><body style="font-family:system-ui,sans-serif;margin:0;display:grid;place-items:center;min-height:100vh;background:#F6F7F9;color:#0F1A2A;text-align:center;padding:24px"><div><h1 style="font-size:22px">You are offline</h1><p>Inboks needs a connection to load the latest condo news.</p><p><a href="/" style="color:#0E7C74">Try again</a></p></div></body></html>';
+self.addEventListener('install',function(e){self.skipWaiting();e.waitUntil(caches.open(C).then(function(c){return c.addAll(['/','/icon.svg']).catch(function(){})}))});
+self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(n){return n!==C}).map(function(n){return caches.delete(n)}))}).then(function(){return self.clients.claim()}))});
+self.addEventListener('fetch',function(e){
+  var r=e.request;if(r.method!=='GET')return;var u=new URL(r.url);if(u.origin!==location.origin)return;
+  if(r.mode==='navigate'){
+    e.respondWith(fetch(r).then(function(res){if(res.ok&&(u.pathname==='/'||u.pathname.indexOf('/topic/')===0)){var cp=res.clone();caches.open(C).then(function(c){c.put(r,cp)})}return res}).catch(function(){return caches.match(r).then(function(m){return m||caches.match('/')}).then(function(m){return m||new Response(OFFLINE,{headers:{'content-type':'text/html; charset=utf-8'}})})}));
+  }
+});
+`;
+
+function appAsset(path, env) {
+  if (ICONS[path]) return new Response(png(ICONS[path]), { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=604800' } });
+  if (path === '/manifest.webmanifest') {
+    const manifest = {
+      id: '/',
+      name: `${env.SITE_NAME} — Ontario condo news`,
+      short_name: env.SITE_NAME,
+      description: 'Ontario condominium news, in one place.',
+      start_url: '/?source=app',
+      scope: '/',
+      display: 'standalone',
+      background_color: '#FFFFFF',
+      theme_color: '#0F1A2A',
+      lang: 'en-CA',
+      categories: ['news'],
+      icons: [
+        { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+        { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+        { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' },
+      ],
+      shortcuts: [
+        { name: 'Saved stories', url: '/saved', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
+        { name: 'Key dates', url: '/key-dates', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
+      ],
+    };
+    return new Response(JSON.stringify(manifest), { headers: { 'content-type': 'application/manifest+json; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
+  }
+  if (path === '/sw.js') return new Response(SW_JS, { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-cache' } });
+  return null;
+}
 
 const html = (body, status = 200) => new Response(body, { status, headers: {
   'content-type': 'text/html; charset=utf-8',

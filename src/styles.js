@@ -132,11 +132,30 @@ footer .wrap{padding-top:40px;padding-bottom:40px;display:flex;flex-wrap:wrap;ga
 footer a{color:#fff}
 footer nav{display:flex;gap:24px;flex-wrap:wrap}
 
+/* Get the app */
+.getapp{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px 0 14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;font-family:inherit;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+.getapp:hover{border-color:var(--ink)}
+.getapp[hidden],.appdlg [hidden]{display:none}
+.appdlg{border:0;border-radius:20px;padding:24px;max-width:440px;width:calc(100% - 32px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.appdlg::backdrop{background:rgba(15,26,42,.55)}
+.appdlg .dl-head{display:flex;gap:14px;align-items:center;margin-bottom:16px}
+.appdlg .dl-head svg{flex:none;border-radius:12px}
+.appdlg h2{font-size:19px;margin:0 0 4px}
+.appdlg .dl-head p{margin:0;font-size:14px;color:var(--ink2)}
+.appdlg .steps{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:12px}
+.appdlg .steps li{display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.45}
+.appdlg .si{flex:none;width:36px;height:36px;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink)}
+.appdlg .si svg{border-radius:6px}
+.appdlg kbd{font-family:inherit;font-weight:600;font-size:13px;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:2px 6px}
+
 /* Phone */
 .swipe,.tabbar{display:none}
 @media (max-width:720px){
   .wrap{padding:0 16px}
   .tag,.search,.bar .btn{display:none}
+  .getapp{width:44px;padding:0;justify-content:center}
+  .getapp span{display:none}
+  .appdlg{padding:20px;align-self:end;margin-bottom:16px}
   .bar{padding:12px 0}
   .head h1{font-size:24px}
   main{padding:18px 0 96px}

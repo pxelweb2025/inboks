@@ -140,6 +140,22 @@ ok('homepage has phone swipe feed', () => assert.match(home.body, /class="swipe"
 ok('company announcements are labelled', () => assert.match(home.body, /Company announcement/));
 ok('key dates appear', () => assert.match(home.body, /Coming into force/));
 ok('search finds stories', async () => {});
+
+console.log('Install as an app');
+const getBin = async (p) => { const r = await worker.fetch(new Request('https://inboks.ca' + p), env, ctx); return { status: r.status, type: r.headers.get('content-type'), buf: new Uint8Array(await r.arrayBuffer()) }; };
+const man = await get('/manifest.webmanifest');
+ok('manifest is served', () => { assert.equal(man.status, 200); assert.match(man.type, /manifest\+json/); });
+const mj = JSON.parse(man.body);
+ok('manifest opens full screen with icons', () => { assert.equal(mj.display, 'standalone'); assert.equal(mj.start_url.charAt(0), '/'); assert.ok(mj.icons.some((i) => i.purpose === 'maskable')); assert.ok(mj.icons.some((i) => i.sizes === '512x512')); });
+for (const ic of ['/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/apple-touch-icon.png']) {
+  const r = await getBin(ic);
+  ok(`${ic} is a PNG`, () => { assert.equal(r.status, 200); assert.equal(r.type, 'image/png'); assert.deepEqual([...r.buf.slice(1, 4)], [80, 78, 71]); });
+}
+const swr = await get('/sw.js');
+ok('service worker is served as JavaScript', () => { assert.equal(swr.status, 200); assert.match(swr.type, /javascript/); assert.doesNotThrow(() => new Function(swr.body)); });
+ok('pages link the manifest and phone icon', () => { assert.match(home.body, /rel="manifest" href="\/manifest.webmanifest"/); assert.match(home.body, /rel="apple-touch-icon" href="\/apple-touch-icon.png"/); assert.match(home.body, /apple-mobile-web-app-capable/); });
+ok('pages have the Get the app button and steps', () => { assert.match(home.body, /id="get-app"/); assert.match(home.body, /Add to Home Screen/); assert.match(home.body, /<dialog id="app-dlg"/); });
+ok('page script is valid', () => { const js = home.body.match(/<script>\s*(\(function\(\)\{\s*var K[\s\S]*?)<\/script>/)[1]; assert.doesNotThrow(() => new Function(js)); });
 const s = await get('/search?q=condo%20towers');
 ok('search returns the towers story', () => assert.match(s.body, /25-storey condo towers/));
 ok('search pages are noindex', () => assert.match(s.body, /noindex/));

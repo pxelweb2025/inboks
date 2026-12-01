@@ -25,6 +25,9 @@ const I = {
   cal: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
   moon: '<svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
   sun: '<svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  app: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 6.5v7M9 10.5l3 3 3-3M10.5 18h3"/></svg>',
+  plus: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',
+  dots: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
   up: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>',
 };
 
@@ -64,7 +67,13 @@ ${noindex ? '<meta name="robots" content="noindex,follow">' : '<meta name="robot
 <script>(function(){var t;try{t=localStorage.getItem('inboks.theme')}catch(e){}if(t!=='light'&&t!=='dark'){t=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t);if(t==='dark'){var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content','#0B121B')}})();</script>
 <link rel="icon" href="${FAVICON}">
 <link rel="icon" type="image/svg+xml" href="/icon.svg" sizes="any">
-<link rel="apple-touch-icon" href="/icon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="${esc(env.SITE_NAME)}">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="application-name" content="${esc(env.SITE_NAME)}">
 <meta property="og:image" content="${esc(site)}/icon.svg">
 <link rel="alternate" type="application/rss+xml" title="${esc(env.SITE_NAME)}" href="${site}/feed.xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -87,6 +96,7 @@ ${extraHead}
         <input id="q" name="q" type="search" placeholder="Search condo law, buildings, sources…">
       </form>
       <a class="icon" href="/search" aria-label="Search" style="display:none" id="m-search">${I.search}</a>
+      <button class="getapp" type="button" id="get-app" aria-label="Get the app" title="Add Inboks to your home screen or bookmarks" hidden>${I.app}<span>Get the app</span></button>
       <button class="icon theme" type="button" id="theme-toggle" aria-label="Switch to dark mode">${I.moon}${I.sun}</button>
       ${env.NEWSLETTER_URL ? `<a class="btn accent" href="${esc(env.NEWSLETTER_URL)}">Get the weekly brief</a>` : ''}
     </div>
@@ -101,7 +111,7 @@ ${extraHead}
       Headlines and short summaries link to the original publishers. Inboks does not republish full articles.
     </div>
     <nav aria-label="Site">
-      <a href="/about">About</a><a href="/sources">Our sources</a><a href="/key-dates">Key dates</a><a href="/privacy">Privacy</a><a href="/feed.xml">RSS</a>
+      <a href="/about">About</a><a href="/sources">Our sources</a><a href="/key-dates">Key dates</a><a href="/privacy">Privacy</a><a href="/feed.xml">RSS</a><a href="#get-app" data-getapp>Get the app</a>
       ${env.CONTACT_EMAIL ? `<a href="mailto:${esc(env.CONTACT_EMAIL)}">Contact</a>` : ''}
     </nav>
   </div>
@@ -112,9 +122,41 @@ ${extraHead}
   <a href="/saved" class="${tab === 'saved' ? 'on' : ''}">${I.save}Saved</a>
   <a href="/key-dates" class="${tab === 'dates' ? 'on' : ''}">${I.cal}Dates</a>
 </nav>
+${appDialog(env)}
 <script>${CLIENT_JS}</script>
 </body>
 </html>`;
+}
+
+// "Get the app" instructions. The browser's own install prompt is used where it exists
+// (Android, Chrome, Edge); iPhone/iPad and other browsers get these short steps instead.
+function appDialog(env) {
+  const n = esc(env.SITE_NAME);
+  return `<dialog id="app-dlg" class="appdlg" aria-labelledby="app-dlg-t">
+  <div class="dl-head">${mark(48)}<div><h2 id="app-dlg-t">Get ${n} on your device</h2><p>Free, no app store needed. Opens full screen like an app.</p></div></div>
+  <div data-for="ios" hidden>
+    <ol class="steps">
+      <li><span class="si">${I.share}</span><span>Tap the <b>Share</b> button in your browser's toolbar (at the bottom in Safari on iPhone, top right on iPad).</span></li>
+      <li><span class="si">${I.plus}</span><span>Scroll down and tap <b>Add to Home Screen</b>.</span></li>
+      <li><span class="si">${mark(22)}</span><span>Tap <b>Add</b>. ${n} now sits on your home screen with your other apps.</span></li>
+    </ol>
+  </div>
+  <div data-for="android" hidden>
+    <ol class="steps">
+      <li><span class="si">${I.dots}</span><span>Open your browser's menu (the <b>⋮</b> or <b>☰</b> button).</span></li>
+      <li><span class="si">${I.plus}</span><span>Tap <b>Install app</b> or <b>Add to Home screen</b>.</span></li>
+      <li><span class="si">${mark(22)}</span><span>Confirm. ${n} now sits on your home screen with your other apps.</span></li>
+    </ol>
+  </div>
+  <div data-for="desktop" hidden>
+    <ol class="steps">
+      <li><span class="si">${I.save}</span><span>Press <kbd data-key>Ctrl</kbd> + <kbd>D</kbd> to bookmark ${n}, or drag the address into your bookmarks bar.</span></li>
+      <li><span class="si">${I.app}</span><span>In Chrome or Edge you can also install it as an app: click the install icon at the right end of the address bar.</span></li>
+      <li><span class="si">${I.share}</span><span>On your phone, open <b>inboks.ca</b> and tap <b>Get the app</b> to add it to your home screen.</span></li>
+    </ol>
+  </div>
+  <div class="row" style="justify-content:flex-end"><button class="btn dark" type="button" data-close>Got it</button></div>
+</dialog>`;
 }
 
 // Save-for-later (kept in the reader's own browser) and share.
@@ -147,8 +189,29 @@ const CLIENT_JS = `
     if(!still)setInterval(function(){if(!paused&&!document.hidden)show((cur+1)%items.length)},5000);
   }
   var box=document.getElementById('saved-list');
-  if(box){var a=load();if(!a.length){box.innerHTML='<p class="empty">Nothing saved yet. Tap the bookmark on any story to keep it here. Saved stories stay on this device only.</p>';return}
-    a.forEach(function(x){var row=document.createElement('div');row.className='li';var l=document.createElement('a');l.href=x.url;l.rel='noopener';var h=document.createElement('h3');h.textContent=x.title;l.appendChild(h);var m=document.createElement('div');m.className='meta';m.textContent=x.source;var w=document.createElement('div');w.appendChild(l);w.appendChild(m);row.appendChild(w);box.appendChild(row)})}
+  if(box){var a=load();if(!a.length){box.innerHTML='<p class="empty">Nothing saved yet. Tap the bookmark on any story to keep it here. Saved stories stay on this device only.</p>'}
+    else a.forEach(function(x){var row=document.createElement('div');row.className='li';var l=document.createElement('a');l.href=x.url;l.rel='noopener';var h=document.createElement('h3');h.textContent=x.title;l.appendChild(h);var m=document.createElement('div');m.className='meta';m.textContent=x.source;var w=document.createElement('div');w.appendChild(l);w.appendChild(m);row.appendChild(w);box.appendChild(row)})}
+  var ga=document.getElementById('get-app'),dlg=document.getElementById('app-dlg'),deferred=null;
+  var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+  var ua=navigator.userAgent||'';
+  var ios=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  var android=/Android/i.test(ua);
+  if(ga&&!standalone)ga.hidden=false;
+  if(standalone){document.querySelectorAll('[data-getapp]').forEach(function(a){a.hidden=true})}
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e});
+  window.addEventListener('appinstalled',function(){deferred=null;if(ga)ga.hidden=true});
+  var openApp=function(){
+    if(deferred){var d=deferred;deferred=null;d.prompt();if(d.userChoice)d.userChoice.then(function(c){if(c&&c.outcome==='accepted'&&ga)ga.hidden=true}).catch(function(){});return}
+    if(!dlg)return;
+    var kind=ios?'ios':(android?'android':'desktop');
+    dlg.querySelectorAll('[data-for]').forEach(function(x){x.hidden=x.getAttribute('data-for')!==kind});
+    var k=dlg.querySelector('[data-key]');if(k&&/Mac/.test(navigator.platform||ua))k.textContent='\u2318';
+    if(dlg.showModal){dlg.showModal()}else{dlg.setAttribute('open','')}
+  };
+  if(ga)ga.addEventListener('click',openApp);
+  document.querySelectorAll('[data-getapp]').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();openApp()})});
+  if(dlg){dlg.addEventListener('click',function(e){if(e.target===dlg||e.target.closest('[data-close]')){if(dlg.close)dlg.close();else dlg.removeAttribute('open')}})}
+  if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})}
   if(window.matchMedia('(max-width:720px)').matches){var ms=document.getElementById('m-search');if(ms)ms.style.display='inline-grid'}
 })();`;
 
