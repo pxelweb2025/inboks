@@ -29,6 +29,20 @@ export function bestTopic(item, topics) {
 }
 const CONDO_GOV_RE = new RegExp('(?<![\\p{L}\\p{N}])(?:board|boards|directors|owners|declaration|condominium act|rules|meeting|meetings|reserve fund|budget|levy|special assessment)(?![\\p{L}\\p{N}])', 'giu');
 
+const reqRe = (words) => { const re = REQUIRE_CACHE.get(words) || whole(words); REQUIRE_CACHE.set(words, re); re.lastIndex = 0; return re; };
+
+// The first sentence of a longer text that mentions one of the given words (for sources whose
+// summary is generic but whose article has the condo figures further down), or ''.
+export function sentenceWith(text, words) {
+  if (!text || !words?.length) return '';
+  const sentences = text.replace(/\s+/g, ' ').split(/(?<=[.!?])\s+(?=[A-Z0-9“"(])/);
+  for (const s of sentences) {
+    if (s.length < 30) continue;
+    if (s.match(reqRe(words))) return s.trim();
+  }
+  return '';
+}
+
 // Returns { keep, score } for an item from a given source.
 export function assess(item, source) {
   const text = `${item.title} ${item.title} ${item.summary}`; // title counts double
@@ -36,9 +50,7 @@ export function assess(item, source) {
   if (count(OTHER_RE, text) > 0 && count(ONTARIO_RE, text) === 0) return { keep: false, score: 0 };
   if (source.require?.length) {
     // Sources like the City of Toronto feed: keep only stories on this source's subject
-    const re = REQUIRE_CACHE.get(source.require) || whole(source.require);
-    REQUIRE_CACHE.set(source.require, re);
-    if (count(re, text) === 0) return { keep: false, score: 0 };
+    if (count(reqRe(source.require), text) === 0) return { keep: false, score: 0 };
   }
   const condo = count(CONDO_RE, text);
   const topic = count(PRIORITY_RE[source.category], text);

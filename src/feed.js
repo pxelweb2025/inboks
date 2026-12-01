@@ -70,7 +70,10 @@ export function parseXmlFeed(xml) {
     const videoId = plain(tag(b, 'yt:videoId')) || null;
     const cleanLink = stripCdata(link).trim();
     const image = videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : itemImage(b, cleanLink);
-    if (title && link) items.push({ title, link: cleanLink, date, summary: plain(raw), videoId, image });
+    // Full article text (when the feed carries it), used to find condo figures further down
+    const full = tag(b, 'content:encoded') || tag(b, 'content');
+    const body = full && full !== raw ? plain(full).slice(0, 20000) : '';
+    if (title && link) items.push({ title, link: cleanLink, date, summary: plain(raw), body, videoId, image });
   }
   return items;
 }

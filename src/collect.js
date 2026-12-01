@@ -2,7 +2,7 @@
 // sources each time, so it stays inside Cloudflare's free-plan limits.
 import { SOURCES, MAX_AGE_DAYS, EV_HEADLINE, ROUTED, ROUTE_TOPICS, CATEGORY } from './config.js';
 import { parseXmlFeed, parseWpJson, parsePage, pageImage, looksLikeFeed, feedLinksFromHtml, FALLBACK_PATHS, WP_API_PATH } from './feed.js';
-import { assess, bestTopic } from './classify.js';
+import { assess, bestTopic, sentenceWith } from './classify.js';
 import { cleanSummary, normalizeUrl, titleKey, truncate } from './text.js';
 
 const USER_AGENT = 'InboksBot/1.0 (+https://inboks.ca/sources)';
@@ -250,8 +250,17 @@ export function prepareItems(src, items, now) {
       : firstVisit ? now - 45 * DAY - (it.order || 0) * HOUR : now;
     if (published < oldest) continue;
     const title = truncate(it.title, 220);
-    const summary = cleanSummary(it.summary, title);
-    const { keep, score } = assess({ title, summary }, src);
+    let summary = cleanSummary(it.summary, title);
+    let { keep, score } = assess({ title, summary }, src);
+    if (!keep && src.require?.length && it.body) {
+      // Market reports often mention condos only further down: show that sentence as the summary
+      const hit = sentenceWith(it.body, src.require);
+      if (hit) {
+        const alt = truncate(hit, 240);
+        const again = assess({ title, summary: alt }, src);
+        if (again.keep) { summary = alt; keep = true; score = again.score; }
+      }
+    }
     if (!keep) continue;
     out.push({ url, title, key: titleKey(title), summary, published, score, videoId: it.videoId, image: it.image || null, category: topicFor(title, src.category, src.id, summary) });
   }

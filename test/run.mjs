@@ -330,6 +330,14 @@ ok('keeps condo sales reports', () => assert.equal(assess({ title: 'GTHA New Con
 ok('keeps high-rise new home sales reports', () => assert.equal(assess({ title: 'New high-rise sales in the GTA hit record low for September, while low-rise new home sales outperform', summary: '' }, src('bild')).keep, true));
 ok('drops general housing stories', () => assert.equal(assess({ title: 'Canadian Home Sales Inch Up In October As Interest Rates Climb', summary: 'National sales rose 1%.' }, src('storeys')).keep, false));
 ok('drops condo stories from other provinces', () => assert.equal(assess({ title: 'Buying a Foreclosure Condo in Vancouver: A Buyer’s Story', summary: '' }, src('remax')).keep, false));
+const rep = prepareItems({ ...src('oreb'), last_ok: 1 }, [{ title: 'Ottawa Home Sales Edge Higher in October as New Listings Ease', link: 'https://www.oreb.ca/oct', date: now - 1e7,
+  summary: 'Market Overview Ottawa’s housing market continued to lean in buyers’ favour in October.',
+  body: 'Market Overview Ottawa’s housing market continued to lean in buyers’ favour in October. Freehold sales were up 4% year over year. Condominium sales totalled 312 units in October, down 8% from a year ago, while the average condo price fell 3% to $412,000. Listings eased.' }], now);
+ok('monthly reports are kept when condo figures are further down', () => assert.equal(rep.length, 1));
+ok('their summary shows the condo figures', () => assert.match(rep[0].summary, /^Condominium sales totalled 312 units in October, down 8%/));
+ok('reports with no condo figures are still dropped', () => assert.equal(prepareItems({ ...src('oreb'), last_ok: 1 }, [{ title: 'OREB Statement on the Federal Budget', link: 'https://www.oreb.ca/b', date: now - 1e7, summary: 'OREB welcomes measures.', body: 'OREB welcomes several housing measures in the budget. More supply is needed.' }], now).length, 0));
+const fxb = parseXmlFeed('<rss><channel><item><title>T</title><link>https://x.ca/a</link><description>Short teaser.</description><content:encoded><![CDATA[<p>Long text. Condo sales fell 5%.</p>]]></content:encoded></item></channel></rss>');
+ok('feed parser keeps the full article text', () => assert.match(fxb[0].body, /Condo sales fell 5%/));
 const mk = await worker.fetch(new Request('https://inboks.ca/topic/market'), env, ctx);
 ok('old Market address forwards to Real Estate', () => { assert.equal(mk.status, 301); assert.match(mk.headers.get('location'), /\/topic\/real-estate$/); });
 const re = await get('/topic/real-estate');
