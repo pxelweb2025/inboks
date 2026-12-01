@@ -19,8 +19,8 @@ export const CATEGORIES = [
     intro: 'The Ontario condo market: monthly, quarterly and yearly condo sales, prices, new launches, unsold inventory and condo rents, with the trends behind them.' },
   { slug: 'insurance', name: 'Insurance & Finance', short: 'Insurance', color: '#831843', mark: '◈',
     intro: 'Condominium insurance, deductibles, risk management, audits and financial reporting.' },
-  { slug: 'video', name: 'Videos & Webinars', short: 'Videos', color: '#0F1A2A', mark: '▶',
-    intro: 'Videos, webinars and podcasts from Ontario condominium organizations, law firms and engineers.' },
+  { slug: 'video', name: 'Videos & Training', short: 'Videos', color: '#0F1A2A', mark: '▶',
+    intro: 'Webinars, training videos and podcasts from Ontario condo organizations, regulators, law firms, engineers, fire services and restoration companies.' },
 ];
 export const CATEGORY = Object.fromEntries(CATEGORIES.map((c) => [c.slug, c]));
 
@@ -42,6 +42,8 @@ export const ENERGY_WORDS = ['energy efficiency', 'energy efficient', 'energy sa
   'smart building', 'hot water', 'domestic hot water', 'decarbonization', 'decarbonize', 'electrification', 'insulation',
   'building envelope', 'windows', 'energy benchmarking', 'demand response', 'high-rise', 'multi-unit', 'condo', 'condominium'];
 export const SOLAR_WORDS = ['solar', 'rooftop', 'net metering', 'battery storage', 'distributed energy', 'microgrid'];
+// Restoration companies' videos: keep the ones about water, flood, fire or mould damage
+export const RESTORATION_WORDS = ['flood', 'flooding', 'water damage', 'water', 'leak', 'leaks', 'mould', 'mold', 'fire', 'smoke', 'storm', 'storms', 'restoration', 'condo', 'dommages', 'eau', 'inondation', 'tempête'];
 // EV Charging: stories from general companies must be about EV charging
 export const EV_WORDS = ['ev', 'evs', 'electric vehicle', 'electric vehicles', 'ev charging', 'ev charger', 'ev chargers', 'evems', 'evse', 'charging station', 'charging stations'];
 // Real Estate topic: keep only stories about condos
@@ -242,15 +244,21 @@ export const SOURCES = [
   S('bdo', 'BDO Canada', 'https://www.bdo.ca', 'insurance', 'condo'),
   S('djb', 'DJB Chartered Professional Accountants', 'https://www.djb.com', 'insurance', 'topic'),
 
-  // 9. Official video channels. Add each channel's ID (starts with "UC") as `channel`.
-  ...[
-    ['yt-cao', 'Condominium Authority of Ontario'], ['yt-cmrao', 'CMRAO'], ['yt-ccito', 'CCI Toronto'],
-    ['yt-cci', 'CCI National'], ['yt-acmo', 'ACMO'], ['yt-condoadviser', 'Condo Adviser'],
-    ['yt-lash', 'Lash Condo Law'], ['yt-dha', 'Davidson Houle Allen'], ['yt-elia', 'Elia Associates'],
-    ['yt-shibley', 'Shibley Righton'], ['yt-rjc', 'RJC Engineers'], ['yt-synergy', 'Synergy Partners'],
-    ['yt-rdh', 'RDH Building Science'], ['yt-tarion', 'Tarion'], ['yt-urbanation', 'Urbanation'],
-    ['yt-ccieo', 'CCI Eastern Ontario'],
-  ].map(([id, name]) => S(id, name + ' (videos)', 'https://www.youtube.com', 'video', 'all', { channel: '' })),
+  // 9. Video and training channels (YouTube). `channel` = the channel ID (starts with "UC");
+  // or give the channel page as the homepage and Inboks finds its feed automatically.
+  S('yt-cao', 'Condominium Authority of Ontario (videos)', 'https://www.youtube.com/@condoauthority', 'video', 'all', { channel: 'UCcTbd74PZGNViPDyIikyBxA' }),
+  S('yt-cmrao', 'CMRAO (videos)', 'https://www.youtube.com/channel/UC6Rukm-s7m9PILLZrNEqWFA', 'video', 'all', { channel: 'UC6Rukm-s7m9PILLZrNEqWFA' }),
+  S('yt-acmo', 'ACMO (videos and podcast)', 'https://www.youtube.com/channel/UCODL2O88r_dzwFzjbc0mqgg', 'video', 'all', { channel: 'UCODL2O88r_dzwFzjbc0mqgg' }),
+  S('yt-ccito', 'CCI Toronto & Area (videos)', 'https://www.youtube.com/channel/UCeTjLgqUj3603h08fE8zNwQ', 'video', 'all', { channel: 'UCeTjLgqUj3603h08fE8zNwQ' }),
+  S('yt-condoconf', 'The Condo Conference (videos)', 'https://www.youtube.com/channel/UCdm0DLMJm6sLxSdvbkEqoPA', 'video', 'all', { channel: 'UCdm0DLMJm6sLxSdvbkEqoPA' }),
+  S('yt-ccighc', 'CCI Golden Horseshoe (videos)', 'https://www.youtube.com/channel/UC5BcEEfIgOjv8AAzXGBwg5g', 'video', 'all', { channel: 'UC5BcEEfIgOjv8AAzXGBwg5g' }),
+  S('yt-ccieo', 'CCI Eastern Ontario (videos)', 'https://www.youtube.com/@ccieasternontario', 'video', 'all'),
+  S('yt-tarion', 'Tarion (videos)', 'https://www.youtube.com/@TARIONofficial', 'video', 'all'),
+  S('yt-gowling', 'Gowling WLG — Condo Adviser (videos)', 'https://www.youtube.com/channel/UC42ZE10ihuxVFYiuxlsSjAw', 'video', 'condo', { channel: 'UC42ZE10ihuxVFYiuxlsSjAw' }),
+  S('yt-torontofire', 'Toronto Fire Services (videos)', 'https://www.youtube.com/channel/UCyUB8BDUuwOpAInYjza2ZeQ', 'video', 'all',
+    { channel: 'UCyUB8BDUuwOpAInYjza2ZeQ', require: FIRE_WORDS }),
+  S('yt-pauldavis', 'Paul Davis Canada (videos)', 'https://www.youtube.com/@pauldavisrestorationcanada', 'video', 'all',
+    { channel: 'UCdDmAVKqZ6mCTn7R9bPNDeg', corporate: 1, require: RESTORATION_WORDS }),
 ];
 
 // ---- Relevance rules ----

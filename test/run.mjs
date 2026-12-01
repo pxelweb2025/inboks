@@ -91,7 +91,7 @@ globalThis.fetch = async (url) => {
 let log = await collect(env, { now, force: true });
 ok('syncs all sources', () => assert.ok(sqlite.prepare('SELECT COUNT(*) n FROM sources').get().n >= 100));
 ok('marks blocked sources as not collected', () => assert.equal(sqlite.prepare("SELECT status FROM sources WHERE id='cat'").get().status, 'disabled'));
-ok('video sources wait for channel ids', () => assert.equal(sqlite.prepare("SELECT status FROM sources WHERE id='yt-lash'").get().status, 'needs_id'));
+ok('video channels get their YouTube feed', () => assert.equal(sqlite.prepare("SELECT feed_url FROM sources WHERE id='yt-cao'").get().feed_url, 'https://www.youtube.com/feeds/videos.xml?channel_id=UCcTbd74PZGNViPDyIikyBxA'));
 
 // Force Lash to be processed: make it the only due source
 sqlite.exec("UPDATE sources SET last_checked = 9e15 WHERE id != 'lash'");
@@ -153,6 +153,17 @@ for (const slug of ['governance', 'regulation', 'building', 'fire', 'ev', 'devel
 }
 const badArt = await get('/art/nothing-1.svg');
 ok('unknown illustrations are not found', () => assert.equal(badArt.status, 404));
+
+const { SOURCES: SOURCES_ALL } = await import('../src/config.js');
+console.log('Training & CPE');
+const tr = await get('/training');
+ok('training page renders', () => { assert.equal(tr.status, 200); assert.match(tr.body, /<h1>Training &amp; CPE<\/h1>/); assert.match(tr.body, /10 CPE credits/); assert.match(tr.body, /Counts for CMRAO CPE/); assert.match(tr.body, /Humber College/); });
+writeFileSync(new URL('./out/training.html', import.meta.url), tr.body);
+const vt = await get('/topic/video');
+ok('videos topic links to training', () => assert.match(vt.body, /href="\/training"/));
+const smt = await get('/sitemap.xml');
+ok('sitemap lists training', () => assert.match(smt.body, /\/training</));
+ok('every video channel has an ID or a channel page', () => SOURCES_ALL.filter((x) => x.category === 'video').forEach((x) => assert.ok(x.channel || /youtube\.com\/@/.test(x.homepage), x.id)));
 
 console.log('Story pages');
 const sid = sqlite.prepare("SELECT id FROM stories WHERE url='https://urbantoronto.ca/a'").get().id;

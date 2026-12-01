@@ -1,6 +1,7 @@
 // Server-rendered HTML for every page. All text from feeds goes through esc().
 import { CSS } from './styles.js';
 import { artPath } from './art.js';
+import { TRAINING, CPE_RULES } from './training.js';
 import { CATEGORIES, CATEGORY } from './config.js';
 import { esc } from './text.js';
 
@@ -112,7 +113,7 @@ ${extraHead}
       Headlines and short summaries link to the original publishers. Inboks does not republish full articles.
     </div>
     <nav aria-label="Site">
-      <a href="/about">About</a><a href="/sources">Our sources</a><a href="/key-dates">Key dates</a><a href="/privacy">Privacy</a><a href="/feed.xml">RSS</a><a href="#get-app" data-getapp>Get the app</a>
+      <a href="/about">About</a><a href="/sources">Our sources</a><a href="/key-dates">Key dates</a><a href="/training">Training &amp; CPE</a><a href="/privacy">Privacy</a><a href="/feed.xml">RSS</a><a href="#get-app" data-getapp>Get the app</a>
       ${env.CONTACT_EMAIL ? `<a href="mailto:${esc(env.CONTACT_EMAIL)}">Contact</a>` : ''}
     </nav>
   </div>
@@ -340,10 +341,33 @@ export function homePage(env, { leads = [], stories, videos, dates, updated, pag
   });
 }
 
+export function trainingPage(env) {
+  const badge = (c) => c === 'approved'
+    ? '<span class="cpe ok">Counts for CMRAO CPE</span>'
+    : '<span class="cpe">Check CPE eligibility</span>';
+  const body = `<div class="head"><h1>Training &amp; CPE</h1></div>
+  <p class="intro">Courses, webinars and training videos for Ontario condo managers, boards and the professionals who work with them, including programs that count toward the CMRAO's continuing education requirement.</p>
+  <section class="cpebox" aria-labelledby="cpe-h">
+    <h2 id="cpe-h">CPE for licensed condo managers: the basics</h2>
+    <ul>${CPE_RULES.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
+    <p class="note">Always confirm an activity on the <a href="https://cmrao.ca/?p=5393" rel="noopener" target="_blank">CMRAO's CPE page</a> and its list of eligible activities before relying on it. Inboks is not affiliated with any provider listed here.</p>
+  </section>
+  ${TRAINING.map((g) => `<section class="tgroup"><h2>${esc(g.group)}</h2><p class="intro">${esc(g.intro)}</p>
+    <div class="tlist">${g.items.map((it) => `<article class="titem">
+      <div class="trow"><h3><a href="${esc(it.url)}" rel="noopener" target="_blank">${esc(it.name)}</a></h3>${badge(it.cpe)}</div>
+      <div class="by">${esc(it.by)}</div>
+      <p>${esc(it.note)}</p>
+      <div class="tags"><span>${esc(it.format)}</span><span>${esc(it.cost)}</span></div>
+    </article>`).join('')}</div></section>`).join('')}
+  <p class="intro" style="margin-top:28px">New webinars and training videos from these organizations appear in <a href="/topic/video">Videos &amp; Training</a> as they are posted.</p>`;
+  return layout(env, { title: 'Training & CPE for Ontario condo managers', description: 'Courses, webinars and videos that count toward CMRAO continuing education credits, plus condo law, fire safety, building and flood restoration training.', path: '/training', body, tab: 'topics' });
+}
+
 export function topicPage(env, { cat, stories, page, hasMore, now }) {
   const site = env.SITE_URL.replace(/\/$/, '');
   const body = `<div class="head"><h1>${esc(cat.name)}</h1><span class="meta">${page > 1 ? `Page ${page}` : ''}</span></div>
   <p class="intro">${esc(cat.intro)}</p>
+  ${cat.slug === 'video' ? '<p class="intro"><a class="btn" href="/training">Training &amp; CPE courses for condo managers →</a></p>' : ''}
   ${stories.length ? `<div class="grid">${stories.map((s) => card(s, now)).join('')}</div>` : emptyState}
   ${pager(`/topic/${cat.slug}`, page, hasMore)}`;
   return layout(env, {
@@ -488,7 +512,7 @@ ${stories.map((s) => `<item><title>${x(s.title)}</title><link>${x(s.url)}</link>
 export function sitemap(env, { sources, latest }) {
   const site = env.SITE_URL.replace(/\/$/, '');
   const lm = new Date(latest || Date.now()).toISOString();
-  const urls = ['/', '/topics', '/key-dates', '/sources', '/about', '/privacy', ...CATEGORIES.map((c) => `/topic/${c.slug}`), ...sources.map((s) => `/source/${s.id}`)];
+  const urls = ['/', '/topics', '/key-dates', '/training', '/sources', '/about', '/privacy', ...CATEGORIES.map((c) => `/topic/${c.slug}`), ...sources.map((s) => `/source/${s.id}`)];
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `<url><loc>${esc(site + u)}</loc><lastmod>${lm}</lastmod></url>`).join('\n')}

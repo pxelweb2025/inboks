@@ -335,6 +335,7 @@ async function route(url, env) {
     return html(R.sourcesPage(env, { sources, collector }));
   }
   if (path === '/saved') return html(R.savedPage(env));
+  if (path === '/training') return html(R.trainingPage(env));
   if (path === '/about') return html(R.aboutPage(env));
   if (path === '/privacy') return html(R.privacyPage(env));
 
