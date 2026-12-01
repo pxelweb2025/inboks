@@ -350,6 +350,14 @@ console.log('More EV sources');
 ok('Enercare keeps only EV stories', () => { assert.equal(assess({ title: 'Water Heater Maintenance: 5 Simple Steps', summary: '' }, src('enercare')).keep, false); assert.equal(assess({ title: 'Supercharge your Buildings with an EV Energy Management System', summary: '' }, src('enercare')).keep, true); });
 ok('metroEV keeps condo posts, not house-charger guides', () => { assert.equal(assess({ title: 'EV Charger Fees Explained for Multi-Unit Residential Buildings', summary: '' }, src('metroev')).keep, true); assert.equal(assess({ title: '32A vs 48A Charging: Guide to Choosing the Best EV Home Charger', summary: '' }, src('metroev')).keep, false); });
 
+const { runOnce } = await import('../src/collect.js');
+sqlite.prepare(`INSERT INTO stories (url,title,title_key,summary,source_id,category,published,collected,score) VALUES (?,?,?,?,?,?,?,?,?)`).run('https://www.metroev.ca/blog/x', 'Wrong title', 'wrong', '', 'metroev', 'ev', now, now, 1);
+await runOnce(env.DB);
+ok('one-time clean-up removes mismatched metroEV stories', () => assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM stories WHERE source_id='metroev'").get().n, 0));
+sqlite.prepare(`INSERT INTO stories (url,title,title_key,summary,source_id,category,published,collected,score) VALUES (?,?,?,?,?,?,?,?,?)`).run('https://www.metroev.ca/blog/y', 'Right title', 'right', '', 'metroev', 'ev', now, now, 1);
+await runOnce(env.DB);
+ok('and runs only once', () => assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM stories WHERE source_id='metroev'").get().n, 1));
+
 console.log('Source refresh');
 sqlite.exec("INSERT OR REPLACE INTO sources (id,name,homepage,category,filter,status,last_checked) VALUES ('statcan','Old StatCan','x','real-estate','topic','error',5)");
 sqlite.prepare(`INSERT INTO stories (url,title,title_key,summary,source_id,category,published,collected,score) VALUES (?,?,?,?,?,?,?,?,?)`).run('https://news.ontario.ca/x', 'Leftover story', 'leftover', '', 'statcan', 'real-estate', now, now, 1);

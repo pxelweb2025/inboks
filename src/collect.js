@@ -30,6 +30,7 @@ export async function collect(env, { now = Date.now(), force = false } = {}) {
   if (!hasSources || force || inDb !== SOURCES.length || new Date(now).getUTCMinutes() < 5) {
     try {
       await syncSources(db);
+      await runOnce(db);
       const removed = await reassess(db, now);
       log.push(`refresh: sources synced, ${removed} stories removed by filter`);
     } catch (e) {
@@ -73,6 +74,19 @@ export async function collect(env, { now = Date.now(), force = false } = {}) {
     await db.prepare('DELETE FROM stories WHERE published < ?').bind(now - 400 * DAY).run();
   }
   return log;
+}
+
+// One-time clean-ups, each run once and remembered in the meta table.
+const ONCE = [
+  // metroEV was first read from its blog page with headlines and links out of step
+  ['metroev-page-cleanup', "DELETE FROM stories WHERE source_id = 'metroev'"],
+];
+export async function runOnce(db) {
+  for (const [key, sql] of ONCE) {
+    const done = await db.prepare('SELECT 1 FROM meta WHERE key = ?').bind('once:' + key).first();
+    if (done) continue;
+    await db.batch([db.prepare(sql), db.prepare("INSERT INTO meta (key, value) VALUES (?, 'done')").bind('once:' + key)]);
+  }
 }
 
 // Copies the source list from config.js into the database.
