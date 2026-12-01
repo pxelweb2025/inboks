@@ -50,7 +50,8 @@ export function assess(item, source) {
   if (count(OTHER_RE, text) > 0 && count(ONTARIO_RE, text) === 0) return { keep: false, score: 0 };
   if (source.require?.length) {
     // Sources like the City of Toronto feed: keep only stories on this source's subject
-    if (count(reqRe(source.require), text) === 0) return { keep: false, score: 0 };
+    // requireTitle: the subject word must be in the headline (for sites that mention condos in passing)
+    if (count(reqRe(source.require), source.requireTitle ? item.title : text) === 0) return { keep: false, score: 0 };
   }
   const condo = count(CONDO_RE, text);
   const topic = count(PRIORITY_RE[source.category], text);

@@ -346,6 +346,13 @@ sqlite.prepare(`INSERT INTO stories (url,title,title_key,summary,source_id,categ
 await reassess(env.DB, now + 3);
 ok('stories filed under Market move to Real Estate', () => assert.equal(sqlite.prepare("SELECT category FROM stories WHERE url='https://trreb.ca/q3'").get().category, 'real-estate'));
 
+console.log('Real Estate clean-up');
+ok('RE/MAX posts that mention condos in passing are dropped', () => assert.equal(assess({ title: '5 Things You Need to Know About Living in a Mobile Home', summary: 'More privacy than apartments or condos.' }, src('remax')).keep, false));
+ok('RE/MAX condo market posts are kept', () => assert.equal(assess({ title: 'Toronto Condo Market: Investor Activity Stalls', summary: '' }, src('remax')).keep, true));
+ok('green-building news is not filed under Real Estate', () => assert.notEqual(topicFor('New benchmark to track decarbonization progress', 'governance', 'condobiz', 'Five commercial real estate firms will pilot benchmarking.'), 'real-estate'));
+ok('rental tower openings are not filed under Real Estate', () => assert.notEqual(topicFor('Cadillac Fairview unveils new Ottawa rental tower', 'governance', 'condobiz', 'A 288-unit rental community has opened.'), 'real-estate'));
+ok('condo sales news from mixed sources goes to Real Estate', () => assert.equal(topicFor('GTHA condo sales fall as unsold inventory climbs', 'governance', 'condobiz', 'New condo sales dropped 30%.'), 'real-estate'));
+
 console.log('More EV sources');
 ok('Enercare keeps only EV stories', () => { assert.equal(assess({ title: 'Water Heater Maintenance: 5 Simple Steps', summary: '' }, src('enercare')).keep, false); assert.equal(assess({ title: 'Supercharge your Buildings with an EV Energy Management System', summary: '' }, src('enercare')).keep, true); });
 ok('metroEV keeps condo posts, not house-charger guides', () => { assert.equal(assess({ title: 'EV Charger Fees Explained for Multi-Unit Residential Buildings', summary: '' }, src('metroev')).keep, true); assert.equal(assess({ title: '32A vs 48A Charging: Guide to Choosing the Best EV Home Charger', summary: '' }, src('metroev')).keep, false); });

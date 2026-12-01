@@ -1,6 +1,6 @@
 // The scheduled news collector. Runs every 5 minutes and handles a small batch of
 // sources each time, so it stays inside Cloudflare's free-plan limits.
-import { SOURCES, MAX_AGE_DAYS, EV_HEADLINE, ROUTED, ROUTE_TOPICS, CATEGORY } from './config.js';
+import { SOURCES, MAX_AGE_DAYS, EV_HEADLINE, ROUTED, ROUTE_TOPICS, CATEGORY, CONDO_MARKET } from './config.js';
 import { parseXmlFeed, parseWpJson, parsePage, pageImage, looksLikeFeed, feedLinksFromHtml, FALLBACK_PATHS, WP_API_PATH } from './feed.js';
 import { assess, bestTopic, sentenceWith } from './classify.js';
 import { cleanSummary, normalizeUrl, titleKey, truncate } from './text.js';
@@ -15,10 +15,16 @@ const BY_ID = Object.fromEntries(SOURCES.map((s) => [s.id, s]));
 const EV_RE = new RegExp(`(?<![\\p{L}\\p{N}])(?:${EV_HEADLINE.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\p{L}\\p{N}])`, 'iu');
 // EV-charging headlines go to the EV Charging topic whatever the source
 // Multi-subject sources (CCI, ACMO, CondoBusiness...) are filed per story by keywords
+const CONDO_MARKET_RE = new RegExp(`(?<![\\p{L}\\p{N}])(?:${CONDO_MARKET.join('|')})(?![\\p{L}\\p{N}])`, 'iu');
 export function topicFor(title, category, sourceId, summary = '') {
   if (category === 'video') return category;
   if (EV_RE.test(title)) return 'ev';
-  if (ROUTED.has(sourceId)) return bestTopic({ title, summary }, ROUTE_TOPICS) || category;
+  if (ROUTED.has(sourceId)) {
+    const t = bestTopic({ title, summary }, ROUTE_TOPICS);
+    // Real Estate is for the condo market only
+    if (t === 'real-estate' && !CONDO_MARKET_RE.test(`${title} ${summary}`)) return category;
+    return t || category;
+  }
   return category;
 }
 
@@ -128,7 +134,7 @@ export async function syncSources(db) {
 export async function reassess(db, now) {
   const rows = (await db.prepare(`SELECT st.id, st.title, st.summary, st.category AS cur, so.id AS sid, so.category, so.filter, so.corporate
     FROM stories st JOIN sources so ON so.id = st.source_id WHERE st.collected > ?`).bind(now - 30 * DAY).all()).results || [];
-  const drop = rows.filter((r) => !assess(r, { ...r, require: BY_ID[r.sid]?.require }).keep).map((r) => r.id);
+  const drop = rows.filter((r) => !assess(r, { ...r, require: BY_ID[r.sid]?.require, requireTitle: BY_ID[r.sid]?.requireTitle }).keep).map((r) => r.id);
   // Move earlier EV-charging stories into the EV Charging topic
   const toEv = rows.filter((r) => !drop.includes(r.id) && topicFor(r.title, r.category, '') === 'ev').map((r) => r.id);
   for (let i = 0; i < toEv.length; i += 50) {
@@ -251,7 +257,7 @@ async function processSource(db, src, budget, now) {
 }
 
 export function prepareItems(src, items, now) {
-  src = { ...src, require: src.require || BY_ID[src.id]?.require };
+  src = { ...src, require: src.require || BY_ID[src.id]?.require, requireTitle: src.requireTitle ?? BY_ID[src.id]?.requireTitle };
   const oldest = now - MAX_AGE_DAYS * DAY;
   const out = [];
   for (const it of items) {
