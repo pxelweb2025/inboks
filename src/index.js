@@ -57,15 +57,21 @@ export default {
     // Diagnose a feed source: which items does the filter keep, and why? (configured sources only)
     if (url.pathname.startsWith('/status/feed/')) {
       const fid = url.pathname.split('/')[3];
-      const src = SOURCES.find((x) => x.id === fid && x.feed);
-      if (!src) return new Response('unknown source', { status: 404 });
-      const r = await fetch(src.feed, { headers: { 'User-Agent': 'InboksBot/1.0 (+https://inboks.ca/sources)' }, redirect: 'follow' });
+      const conf = SOURCES.find((x) => x.id === fid);
+      if (!conf) return new Response('unknown source', { status: 404 });
+      await ensureSchema(env.DB);
+      const row = await env.DB.prepare('SELECT feed_url, feed_type, status, last_ok FROM sources WHERE id = ?').bind(fid).first();
+      const feedUrl = conf.feed || row?.feed_url;
+      if (!feedUrl || row?.feed_type === 'page') return new Response(JSON.stringify({ note: 'no feed', row }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+      const src = { ...conf, last_ok: row?.last_ok || 0 };
+      const stored = await env.DB.prepare('SELECT COUNT(*) AS n FROM stories WHERE source_id = ?').bind(fid).first('n');
+      const r = await fetch(feedUrl, { headers: { 'User-Agent': 'InboksBot/1.0 (+https://inboks.ca/sources)' }, redirect: 'follow' });
       const items = parseXmlFeed(await r.text());
       const now = Date.now();
       const kept = new Set(prepareItems(src, items, now).map((x) => x.title));
       const rows = items.slice(0, 20).map((it) => ({ title: it.title, date: it.date ? new Date(it.date).toISOString() : null,
         summary: (it.summary || '').slice(0, 160), assess: assess({ title: it.title, summary: it.summary || '' }, src), kept: kept.has(it.title) }));
-      return new Response(JSON.stringify({ status: r.status, items: items.length, rows }, null, 1), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+      return new Response(JSON.stringify({ feedUrl, row, stored, status: r.status, items: items.length, rows }, null, 1), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
     }
 
     // Diagnose a page-reader source: what does the site send our collector? (configured sources only)

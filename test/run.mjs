@@ -317,9 +317,11 @@ ok('re-checks earlier stories and removes ones that now fail', () => { assert.ok
 
 console.log('Source refresh');
 sqlite.exec("INSERT OR REPLACE INTO sources (id,name,homepage,category,filter,status,last_checked) VALUES ('statcan','Old StatCan','x','market','topic','error',5)");
+sqlite.prepare(`INSERT INTO stories (url,title,title_key,summary,source_id,category,published,collected,score) VALUES (?,?,?,?,?,?,?,?,?)`).run('https://news.ontario.ca/x', 'Leftover story', 'leftover', '', 'statcan', 'market', now, now, 1);
 sqlite.exec("UPDATE sources SET status='nofeed', feed_url=NULL, last_checked=123 WHERE id='ccihur'");
 const { syncSources } = await import('../src/collect.js');
 await syncSources(env.DB);
+ok('removes stories left from removed sources', () => assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM stories WHERE source_id='statcan'").get().n, 0));
 ok('removes sources no longer in the list', () => assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM sources WHERE id='statcan'").get().n, 0));
 ok('sources given a news page are re-checked right away', () => { const r = sqlite.prepare("SELECT status, feed_type, last_checked FROM sources WHERE id='ccihur'").get(); assert.deepEqual([r.status, r.feed_type, r.last_checked], ['new', 'page', 0]); });
 ok('blocked sources are marked as not collected', () => assert.equal(sqlite.prepare("SELECT status FROM sources WHERE id='cmrao'").get().status, 'disabled'));

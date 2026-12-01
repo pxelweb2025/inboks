@@ -103,6 +103,9 @@ export async function syncSources(db) {
   const ids = SOURCES.map((s) => s.id);
   // One JSON value instead of 100+ separate values (D1 allows at most 100 per query)
   stmts.push(db.prepare('DELETE FROM sources WHERE id NOT IN (SELECT value FROM json_each(?))').bind(JSON.stringify(ids)));
+  // Stories left from removed sources are hidden and would block current sources from
+  // adding the same links, so clear them out
+  stmts.push(db.prepare('DELETE FROM stories WHERE source_id NOT IN (SELECT value FROM json_each(?))').bind(JSON.stringify(ids)));
   await db.batch(stmts);
 }
 
