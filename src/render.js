@@ -23,6 +23,8 @@ const I = {
   home: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11 12 4l9 7v9H3z"/></svg>',
   grid: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>',
   cal: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  moon: '<svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+  sun: '<svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
   up: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>',
 };
 
@@ -59,6 +61,7 @@ ${noindex ? '<meta name="robots" content="noindex,follow">' : '<meta name="robot
 <meta property="og:url" content="${esc(canon)}">
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#FFFFFF">
+<script>(function(){var t;try{t=localStorage.getItem('inboks.theme')}catch(e){}if(t!=='light'&&t!=='dark'){t=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t);if(t==='dark'){var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content','#0B121B')}})();</script>
 <link rel="icon" href="${FAVICON}">
 <link rel="icon" type="image/svg+xml" href="/icon.svg" sizes="any">
 <link rel="apple-touch-icon" href="/icon.svg">
@@ -84,6 +87,7 @@ ${extraHead}
         <input id="q" name="q" type="search" placeholder="Search condo law, buildings, sources…">
       </form>
       <a class="icon" href="/search" aria-label="Search" style="display:none" id="m-search">${I.search}</a>
+      <button class="icon theme" type="button" id="theme-toggle" aria-label="Switch to dark mode">${I.moon}${I.sun}</button>
       ${env.NEWSLETTER_URL ? `<a class="btn accent" href="${esc(env.NEWSLETTER_URL)}">Get the weekly brief</a>` : ''}
     </div>
     <nav class="chips" aria-label="Topics">${chips}</nav>
@@ -127,6 +131,9 @@ const CLIENT_JS = `
     if(s){var u=s.getAttribute('data-share'),t=s.getAttribute('data-title');if(navigator.share){navigator.share({title:t,url:u}).catch(function(){})}else if(navigator.clipboard){navigator.clipboard.writeText(u);s.setAttribute('aria-label','Link copied')}}
   });
   mark();
+  var tb=document.getElementById('theme-toggle'),root=document.documentElement;
+  var label=function(){var d=root.getAttribute('data-theme')==='dark';tb.setAttribute('aria-label',d?'Switch to light mode':'Switch to dark mode');tb.setAttribute('title',d?'Light mode':'Dark mode')};
+  if(tb){label();tb.addEventListener('click',function(){var t=root.getAttribute('data-theme')==='dark'?'light':'dark';root.setAttribute('data-theme',t);try{localStorage.setItem('inboks.theme',t)}catch(e){}var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',t==='dark'?'#0B121B':'#FFFFFF');label()})}
   var rot=document.querySelector('.lead-rot');
   if(rot){
     var items=rot.querySelectorAll('.lead'),dots=rot.querySelectorAll('.dot'),cur=0,paused=false;
@@ -302,7 +309,7 @@ export function searchPage(env, { q, stories, now }) {
   const body = `<div class="head"><h1>Search</h1></div>
   <form action="/search" role="search" class="row" style="margin-bottom:24px">
     <label class="sr" for="q2">Search stories</label>
-    <input id="q2" name="q" type="search" value="${esc(q)}" placeholder="e.g. reserve fund, e-bikes, Tarion" style="flex:1 1 260px;height:48px;border:1px solid var(--line);border-radius:12px;padding:0 16px;font:inherit">
+    <input id="q2" name="q" type="search" value="${esc(q)}" placeholder="e.g. reserve fund, e-bikes, Tarion" style="flex:1 1 260px;height:48px;border:1px solid var(--line);border-radius:12px;padding:0 16px;font:inherit;background:var(--soft);color:var(--ink)">
     <button class="btn dark" type="submit">Search</button>
   </form>
   ${q ? (stories.length ? `<p class="meta">${stories.length} result${stories.length === 1 ? '' : 's'} for “${esc(q)}”</p><div class="grid">${stories.map((s) => card(s, now)).join('')}</div>`
