@@ -203,6 +203,24 @@ ok('reads og:image from an article page', () => assert.equal(pageImage('<head><m
 ok('rejects non-web and tracking images', () => { assert.equal(cleanImage('javascript:alert(1)'), null); assert.equal(cleanImage('https://x.ca/logo.png'), null); assert.equal(cleanImage('data:image/png;base64,AAA'), null); assert.equal(cleanImage('https://cdn.x.com/sites/default/files/'), null); assert.ok(cleanImage('https://i.ytimg.com/vi/abc/hqdefault.jpg')); });
 ok('news pages: picture inside the story link', () => assert.equal(parsePage('<a href="/news/view/some-story-slug"><img src="/i/p.jpg"><h4>Some story title here</h4></a>', 'https://c.ca/news', '^/news/view/[a-z0-9-]+$')[0].image, 'https://c.ca/i/p.jpg'));
 
+console.log('Fire & Safety');
+const tfs = { id: 'toronto-fire', homepage: 'https://www.toronto.ca', category: 'fire', filter: 'all' };
+const tor = prepareItems(tfs, [
+  { title: 'Toronto Fire Services reminds residents to test smoke alarms this winter', link: 'https://www.toronto.ca/news/a', date: now - 1000, summary: '' },
+  { title: 'City of Toronto unveils its winter recreation activities', link: 'https://www.toronto.ca/news/b', date: now - 1000, summary: 'Skating and swimming.' },
+], now);
+ok('Toronto Fire keeps only fire stories from the City feed', () => assert.deepEqual(tor.map((r) => r.url), ['https://www.toronto.ca/news/a']));
+const chiefs = { category: 'fire', filter: 'topic' };
+ok('fire chiefs: safety news kept, retirements dropped', () => {
+  assert.equal(assess({ title: "Fire Marshal's Public Fire Safety Council Fall 2026 Newsletter", summary: '' }, chiefs).keep, true);
+  assert.equal(assess({ title: 'Greater Napanee Fire Chief Announces Retirement', summary: '' }, chiefs).keep, false);
+});
+ok('housing ministry: housing news kept, appointments dropped', () => {
+  const mmah = { category: 'regulation', filter: 'topic' };
+  assert.equal(assess({ title: 'Ontario and Canada Making Homes More Affordable in Guelph', summary: '' }, mmah).keep, true);
+  assert.equal(assess({ title: 'Ontario Appoints Heads of Council in Eight Upper-Tier Municipalities', summary: '' }, mmah).keep, false);
+});
+
 console.log('Tighter filter');
 const cu = { category: 'insurance', filter: 'condo' };
 ok('drops a company AGM story', () => assert.equal(assess({ title: 'Stronger Together: ServiceMaster Restore Showcases National CAT Response at 2026 AGM', summary: '' }, cu).keep, false));

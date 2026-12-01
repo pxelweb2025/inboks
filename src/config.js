@@ -11,6 +11,8 @@ export const CATEGORIES = [
     intro: 'Practical guidance for condominium managers and directors from CCI chapters, ACMO and industry publications.' },
   { slug: 'building', name: 'Engineering & Building Science', short: 'Building', color: '#7A3E00', mark: '◆',
     intro: 'Reserve fund studies, garage and balcony restoration, envelopes, HVAC, elevators, fire protection, EV charging and energy, from engineers and building scientists.' },
+  { slug: 'fire', name: 'Fire & Life Safety', short: 'Fire & Safety', color: '#B42318', mark: '✚',
+    intro: 'Fire safety news for condominium buildings: fire department and Fire Marshal updates, fire code changes, alarms, sprinklers, inspections and emergency planning, plus announcements from fire-protection companies (labelled as company announcements).' },
   { slug: 'development', name: 'New Developments & Construction', short: 'Developments', color: '#0B6E69', mark: '▲',
     intro: 'New condominium projects, development applications and construction news across Ontario. Developer announcements are labelled as such.' },
   { slug: 'market', name: 'Market & Economy', short: 'Market', color: '#4C1D95', mark: '%',
@@ -26,6 +28,9 @@ export const CATEGORY = Object.fromEntries(CATEGORIES.map((c) => [c.slug, c]));
 //         'topic' = keep if it matches condo terms OR the topic's keywords
 //         'condo' = keep only if it clearly concerns condominiums
 // corporate: 1 = company announcements (labelled "Company announcement")
+export const FIRE_WORDS = ['fire', 'fires', 'firefighter', 'firefighters', 'fire safety', 'fire code', 'fire marshal',
+  'smoke alarm', 'smoke alarms', 'carbon monoxide', 'sprinkler', 'sprinklers', 'evacuation', 'fire alarm'];
+
 const S = (id, name, homepage, category, filter = 'condo', extra = {}) =>
   ({ id, name, homepage, category, filter, corporate: 0, ...extra });
 
@@ -42,15 +47,25 @@ export const SOURCES = [
     { disabled: 'The Registry only works in a full browser (no feed). Condo regulation changes are covered by the ministry feeds and law firms.' }),
   S('tarion', 'Tarion', 'https://www.tarion.com', 'regulation', 'all',
     { page: { url: 'https://www.tarion.com/newsroom', match: '^/media/[a-z0-9-]{8,}$' } }),
-  S('hcra', 'Home Construction Regulatory Authority', 'https://www.hcraontario.ca', 'regulation', 'topic'),
+  S('hcra', 'Home Construction Regulatory Authority', 'https://www.hcraontario.ca', 'regulation', 'all'),
   S('tssa', 'Technical Standards and Safety Authority', 'https://www.tssa.org', 'regulation', 'topic'),
-  S('esa', 'Electrical Safety Authority', 'https://esasafe.com', 'regulation', 'topic'),
+  S('esa', 'Electrical Safety Authority', 'https://esasafe.com', 'regulation', 'all',
+    { page: { url: 'https://esasafe.com/newsroom/', match: '^/newsroom-\\d{4}/[^/]+$' } }),
   S('ohrc', 'Ontario Human Rights Commission', 'https://www.ohrc.on.ca', 'governance', 'condo'),
   S('toronto', 'City of Toronto', 'https://www.toronto.ca', 'regulation', 'condo'),
   S('onnews-mpbsdp', 'Ontario Newsroom — Public and Business Service Delivery', 'https://news.ontario.ca/mpbsdp/en', 'regulation', 'condo',
     { feed: 'https://news.ontario.ca/mpbsdp/en/rss/news.rss' }),
-  S('onnews-mmah', 'Ontario Newsroom — Municipal Affairs and Housing', 'https://news.ontario.ca/mmah/en', 'regulation', 'condo',
+  S('onnews-mmah', 'Ontario Newsroom — Municipal Affairs and Housing', 'https://news.ontario.ca/mmah/en', 'regulation', 'topic',
     { feed: 'https://news.ontario.ca/mmah/en/rss/news.rss' }),
+
+  // Fire and life safety. `require`: keep only stories that mention these words
+  S('toronto-fire', 'Toronto Fire Services', 'https://www.toronto.ca/community-people/public-safety-alerts/', 'fire', 'all',
+    { feed: 'https://www.toronto.ca/news/feed/', require: FIRE_WORDS }),
+  S('ofm', 'Ontario Fire Marshal (Ministry of the Solicitor General)', 'https://www.ontario.ca/firemarshal', 'fire', 'all',
+    { feed: 'https://news.ontario.ca/solgen/en/rss/news.rss', require: FIRE_WORDS }),
+  S('oafc', 'Ontario Association of Fire Chiefs', 'https://oafc.on.ca', 'fire', 'topic',
+    { page: { url: 'https://oafc.on.ca/about/announcements/fire-news', match: '^/about/announcements/fire-news-headlines/[a-z0-9-]+$' } }),
+  S('mircom', 'Mircom', 'https://mircom.com', 'fire', 'all', { corporate: 1, feed: 'https://mircom.com/category/news/feed/' }),
 
   // 3. Condominium law firms
   S('lash', 'Lash Condo Law', 'https://www.lashcondolaw.com', 'governance', 'all'),
@@ -184,6 +199,7 @@ export const PRIORITY_TERMS = {
     'enforcement', 'court', 'decision', 'tribunal', 'agm', 'election', 'reserve fund', 'dispute', 'by-law', 'bylaw',
     'rules', 'records request', 'mediation', 'arbitration', 'harassment', 'nuisance', 'pets', 'short-term rental'],
   regulation: ['regulation', 'amendment', 'bill ', 'proposal', 'consultation', 'by-law', 'bylaw', 'licen', 'standard',
+    'housing', 'homes', 'homebuyer', 'home buyer', 'new home', 'affordable', 'building code', 'deposit', 'builder',
     'code', 'warranty', 'builder', 'elevator', 'boiler', 'electrical', 'fire'],
   management: ['manager', 'director', 'board', 'budget', 'reserve', 'maintenance', 'communication', 'owners', 'agm', 'vendor'],
   building: ['reserve fund study', 'capital plan', 'garage', 'balcony', 'restoration', 'window', 'roof', 'waterproof',
@@ -195,6 +211,8 @@ export const PRIORITY_TERMS = {
     'construction cost', 'building construction price', 'residential', 'real estate', 'new home'],
   insurance: ['condo', 'condominium', 'deductible', 'property insurance', 'water damage', 'claims', 'audit',
     'financial statement', 'reserve', 'risk', 'liability', 'premium', 'severe weather'],
+  fire: ['fire safety', 'fire code', 'fire marshal', 'smoke alarm', 'carbon monoxide', 'sprinkler', 'fire alarm', 'alarm',
+    'high-rise', 'highrise', 'inspection', 'evacuation', 'emergency', 'lithium', 'e-bike', 'battery', 'prevention', 'firefighting'],
   video: [],
 };
 

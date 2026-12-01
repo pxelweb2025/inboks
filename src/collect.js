@@ -100,9 +100,9 @@ export async function syncSources(db) {
 // Re-applies the current relevance rules to recent stories, so rule changes also
 // clean up stories collected earlier.
 export async function reassess(db, now) {
-  const rows = (await db.prepare(`SELECT st.id, st.title, st.summary, so.category, so.filter, so.corporate
+  const rows = (await db.prepare(`SELECT st.id, st.title, st.summary, so.id AS sid, so.category, so.filter, so.corporate
     FROM stories st JOIN sources so ON so.id = st.source_id WHERE st.collected > ?`).bind(now - 30 * DAY).all()).results || [];
-  const drop = rows.filter((r) => !assess(r, r).keep).map((r) => r.id);
+  const drop = rows.filter((r) => !assess(r, { ...r, require: BY_ID[r.sid]?.require }).keep).map((r) => r.id);
   for (let i = 0; i < drop.length; i += 50) {
     const chunk = drop.slice(i, i + 50);
     await db.prepare(`DELETE FROM stories WHERE id IN (${chunk.map(() => '?').join(',')})`).bind(...chunk).run();
@@ -204,6 +204,7 @@ async function processSource(db, src, budget, now) {
 }
 
 export function prepareItems(src, items, now) {
+  src = { ...src, require: src.require || BY_ID[src.id]?.require };
   const oldest = now - MAX_AGE_DAYS * DAY;
   const out = [];
   for (const it of items) {

@@ -14,6 +14,7 @@ const PRIORITY_RE = Object.fromEntries(
   Object.entries(PRIORITY_TERMS).map(([k, v]) => [k, v.length ? prefix(v) : null]),
 );
 
+const REQUIRE_CACHE = new Map();
 const count = (re, text) => (re ? (text.match(re) || []).length : 0);
 
 // Returns { keep, score } for an item from a given source.
@@ -21,6 +22,12 @@ export function assess(item, source) {
   const text = `${item.title} ${item.title} ${item.summary}`; // title counts double
   if (count(EXCLUDE_RE, text) > 0) return { keep: false, score: 0 };
   if (count(OTHER_RE, text) > 0 && count(ONTARIO_RE, text) === 0) return { keep: false, score: 0 };
+  if (source.require?.length) {
+    // Sources like the City of Toronto feed: keep only stories on this source's subject
+    const re = REQUIRE_CACHE.get(source.require) || whole(source.require);
+    REQUIRE_CACHE.set(source.require, re);
+    if (count(re, text) === 0) return { keep: false, score: 0 };
+  }
   const condo = count(CONDO_RE, text);
   const topic = count(PRIORITY_RE[source.category], text);
 
