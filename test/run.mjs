@@ -348,8 +348,7 @@ ok('stories filed under Market move to Real Estate', () => assert.equal(sqlite.p
 
 console.log('More EV sources');
 ok('Enercare keeps only EV stories', () => { assert.equal(assess({ title: 'Water Heater Maintenance: 5 Simple Steps', summary: '' }, src('enercare')).keep, false); assert.equal(assess({ title: 'Supercharge your Buildings with an EV Energy Management System', summary: '' }, src('enercare')).keep, true); });
-const mev = parsePage('<main><a href="/blog/condo-ev-charger-provider-guide"><h3>What to Look for in a Condo EV Charger Provider</h3></a><div>Oct 08, 2026</div><a href="/blog/condo-ev-charging-billing-software"><h3>How Does an EV Charging Billing Software Work in a Condo?</h3></a><div>Sep 29, 2026</div></main>', 'https://www.metroev.ca/blog', src('metroev').page.match);
-ok('metroEV blog posts are read', () => { assert.equal(mev.length, 2); assert.match(mev[0].title, /Condo EV Charger Provider/); });
+ok('metroEV keeps condo posts, not house-charger guides', () => { assert.equal(assess({ title: 'EV Charger Fees Explained for Multi-Unit Residential Buildings', summary: '' }, src('metroev')).keep, true); assert.equal(assess({ title: '32A vs 48A Charging: Guide to Choosing the Best EV Home Charger', summary: '' }, src('metroev')).keep, false); });
 
 console.log('Source refresh');
 sqlite.exec("INSERT OR REPLACE INTO sources (id,name,homepage,category,filter,status,last_checked) VALUES ('statcan','Old StatCan','x','real-estate','topic','error',5)");

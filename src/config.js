@@ -175,7 +175,7 @@ export const SOURCES = [
   S('flo', 'FLO', 'https://www.flo.com', 'ev', 'all',
     { corporate: 1, require: CANADA_WORDS, feed: 'https://www.flo.com/feed/' }),
   S('metroev', 'metroEV', 'https://www.metroev.ca', 'ev', 'all',
-    { corporate: 1, page: { url: 'https://www.metroev.ca/blog', match: '^/blog/[a-z0-9-]+$' } }),
+    { corporate: 1, feed: 'https://www.metroev.ca/blog/rss.xml', require: MURB_WORDS }),
   S('enercare', 'Enercare', 'https://www.enercare.ca', 'ev', 'all',
     { corporate: 1, feed: 'https://www.enercare.ca/feed/', require: EV_WORDS }),
   S('unitedchargers', 'United Chargers (Grizzl-E)', 'https://unitedchargers.com', 'ev', 'all',
