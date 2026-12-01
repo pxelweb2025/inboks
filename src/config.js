@@ -99,6 +99,7 @@ export const SOURCES = [
     { page: { url: 'https://ccihuronia.com/news#v2', match: '^/news/view/[a-z0-9-]+$' } }),
   S('ccilon', 'CCI London', 'https://ccilondon.ca', 'management', 'all',
     { disabled: 'The chapter news page only lists old event and sponsorship notices (last post 2024). Its podcast is covered by Condos Unplugged videos.' }),
+  S('tocondonews', 'Toronto Condo News', 'https://tocondonews.com', 'management', 'all'),
   S('condobiz', 'CondoBusiness (REMI Network)', 'https://www.reminetwork.com/condobusiness/', 'management', 'all'),
   S('cpm', 'Canadian Property Management', 'https://www.reminetwork.com/canadian-property-management/', 'management', 'topic'),
   S('cfmd', 'Canadian Facility Management & Design', 'https://www.reminetwork.com/canadian-facility-management-design/', 'management', 'topic'),
@@ -162,6 +163,10 @@ export const SOURCES = [
 
   // 8. Insurance, risk management and accounting
   S('bfl', 'BFL Canada', 'https://www.bflcanada.ca', 'insurance', 'topic'),
+  S('atrens', 'Atrens-Counsel Insurance Brokers (Gallagher)', 'https://www.atrens-counsel.com', 'insurance', 'all',
+    { corporate: 1, page: { url: 'https://www.atrens-counsel.com/blog/', match: '^/[a-z0-9]+(-[a-z0-9]+){4,}$' } }),
+  S('ibm', 'Insurance Business Canada', 'https://www.insurancebusinessmag.com/ca/', 'insurance', 'condo',
+    { feed: 'https://www.insurancebusinessmag.com/ca/rss/' }),
   S('hub', 'HUB International', 'https://www.hubinternational.com', 'insurance', 'condo'),
   S('ajg', 'Gallagher', 'https://www.ajg.com/ca/', 'insurance', 'condo'),
   S('marsh', 'Marsh Canada', 'https://www.marsh.com/ca/en/', 'insurance', 'condo'),
