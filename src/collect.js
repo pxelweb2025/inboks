@@ -126,6 +126,8 @@ export async function reassess(db, now) {
     .map((r) => ({ id: r.id, to: topicFor(r.title, r.category, r.sid, r.summary), from: r.cur }))
     .filter((x) => x.to !== x.from && x.from !== 'ev' && x.from !== 'video');
   if (moves.length) await db.batch(moves.map((x) => db.prepare('UPDATE stories SET category = ? WHERE id = ?').bind(x.to, x.id)));
+  // The Market topic was renamed Real Estate
+  await db.prepare("UPDATE stories SET category = 'real-estate' WHERE category = 'market'").run();
   // Re-file stories whose topic no longer exists (e.g. the old Management topic), at any age
   const orphans = (await db.prepare(`SELECT st.id, st.title, st.summary, st.source_id, so.category AS def FROM stories st
     JOIN sources so ON so.id = st.source_id WHERE st.category NOT IN (SELECT value FROM json_each(?))`)

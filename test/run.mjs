@@ -66,7 +66,7 @@ ok('reads WordPress JSON', () => assert.equal(parseWpJson([{ title: { rendered: 
 ok('finds feed link in page head', () => assert.deepEqual(feedLinksFromHtml('<link rel="alternate" type="application/rss+xml" href="/feed/"><link rel="alternate" type="application/rss+xml" href="/comments/feed/">', 'https://a.ca/'), ['https://a.ca/feed/']));
 
 console.log('Relevance filter');
-const statcan = { category: 'market', filter: 'topic', corporate: 0 };
+const statcan = { category: 'real-estate', filter: 'topic', corporate: 0 };
 ok('drops off-topic StatCan release', () => assert.equal(assess({ title: 'Food services and drinking places, September 2026', summary: 'Sales rose.' }, statcan).keep, false));
 ok('keeps housing StatCan release', () => assert.equal(assess({ title: 'Building construction price indexes, third quarter 2026', summary: 'Residential construction costs and housing.' }, statcan).keep, true));
 ok('drops puzzles', () => assert.equal(assess({ title: 'Play Word Builder: A Puzzle for Specifiers', summary: '' }, { category: 'building', filter: 'all' }).keep, false));
@@ -304,8 +304,8 @@ console.log('Tighter filter');
 const cu = { category: 'insurance', filter: 'condo' };
 ok('drops a company AGM story', () => assert.equal(assess({ title: 'Stronger Together: ServiceMaster Restore Showcases National CAT Response at 2026 AGM', summary: '' }, cu).keep, false));
 ok('drops out-of-province projects', () => assert.equal(assess({ title: 'Chandos completes rehabilitation of Hawrelak Park', summary: 'The Edmonton park reopened.' }, { category: 'management', filter: 'all' }).keep, false));
-ok('keeps national stories that mention other cities', () => assert.equal(assess({ title: 'Condo prices fall in Vancouver and Toronto', summary: '' }, { category: 'market', filter: 'topic' }).keep, true));
-ok('drops weekly round-ups', () => assert.equal(assess({ title: 'This Week’s Top Stories: Canada’s Rich Are Defaulting On Mortgages', summary: '' }, { category: 'market', filter: 'topic' }).keep, false));
+ok('keeps national stories that mention other cities', () => assert.equal(assess({ title: 'Condo prices fall in Vancouver and Toronto', summary: '' }, { category: 'real-estate', filter: 'topic' }).keep, true));
+ok('drops weekly round-ups', () => assert.equal(assess({ title: 'This Week’s Top Stories: Canada’s Rich Are Defaulting On Mortgages', summary: '' }, { category: 'real-estate', filter: 'topic' }).keep, false));
 ok('still keeps condo AGM stories', () => assert.equal(assess({ title: 'Preparing for your condo AGM', summary: '' }, { category: 'governance', filter: 'condo' }).keep, true));
 ok('matches terms ending in punctuation', () => assert.equal(assess({ title: 'Condo insurance rates in the U.S. rise', summary: '' }, { category: 'insurance', filter: 'condo' }).keep, false));
 
@@ -322,9 +322,25 @@ await reassess(env.DB, now + 2);
 ok('general condo stories move out of Insurance', () => assert.notEqual(sqlite.prepare("SELECT category FROM stories WHERE url='https://cpm.ca/util'").get().category, 'insurance'));
 ok('real insurance stories still route to Insurance', () => assert.equal(topicFor("Don't Get Caught Uncovered: Insurance for Condos", 'governance', 'ccihur'), 'insurance'));
 
+console.log('Real Estate (condo market only)');
+const { SOURCES: ALL } = await import('../src/config.js');
+const src = (id) => ALL.find((x) => x.id === id);
+ok('every Real Estate source requires a condo mention', () => ALL.filter((x) => x.category === 'real-estate').forEach((x) => assert.ok(x.require && x.require.includes('condo'), x.id)));
+ok('keeps condo sales reports', () => assert.equal(assess({ title: 'GTHA New Condo Sales Double from a Year Ago in Q3', summary: '' }, src('urbanation')).keep, true));
+ok('keeps high-rise new home sales reports', () => assert.equal(assess({ title: 'New high-rise sales in the GTA hit record low for September, while low-rise new home sales outperform', summary: '' }, src('bild')).keep, true));
+ok('drops general housing stories', () => assert.equal(assess({ title: 'Canadian Home Sales Inch Up In October As Interest Rates Climb', summary: 'National sales rose 1%.' }, src('storeys')).keep, false));
+ok('drops condo stories from other provinces', () => assert.equal(assess({ title: 'Buying a Foreclosure Condo in Vancouver: A Buyer’s Story', summary: '' }, src('remax')).keep, false));
+const mk = await worker.fetch(new Request('https://inboks.ca/topic/market'), env, ctx);
+ok('old Market address forwards to Real Estate', () => { assert.equal(mk.status, 301); assert.match(mk.headers.get('location'), /\/topic\/real-estate$/); });
+const re = await get('/topic/real-estate');
+ok('Real Estate topic page renders', () => { assert.equal(re.status, 200); assert.match(re.body, /<h1>Real Estate<\/h1>/); });
+sqlite.prepare(`INSERT INTO stories (url,title,title_key,summary,source_id,category,published,collected,score) VALUES (?,?,?,?,?,?,?,?,?)`).run('https://trreb.ca/q3', 'Condo sales rise in Q3', 'q3condo', '', 'trreb', 'market', now, now, 1);
+await reassess(env.DB, now + 3);
+ok('stories filed under Market move to Real Estate', () => assert.equal(sqlite.prepare("SELECT category FROM stories WHERE url='https://trreb.ca/q3'").get().category, 'real-estate'));
+
 console.log('Source refresh');
-sqlite.exec("INSERT OR REPLACE INTO sources (id,name,homepage,category,filter,status,last_checked) VALUES ('statcan','Old StatCan','x','market','topic','error',5)");
-sqlite.prepare(`INSERT INTO stories (url,title,title_key,summary,source_id,category,published,collected,score) VALUES (?,?,?,?,?,?,?,?,?)`).run('https://news.ontario.ca/x', 'Leftover story', 'leftover', '', 'statcan', 'market', now, now, 1);
+sqlite.exec("INSERT OR REPLACE INTO sources (id,name,homepage,category,filter,status,last_checked) VALUES ('statcan','Old StatCan','x','real-estate','topic','error',5)");
+sqlite.prepare(`INSERT INTO stories (url,title,title_key,summary,source_id,category,published,collected,score) VALUES (?,?,?,?,?,?,?,?,?)`).run('https://news.ontario.ca/x', 'Leftover story', 'leftover', '', 'statcan', 'real-estate', now, now, 1);
 sqlite.exec("UPDATE sources SET status='nofeed', feed_url=NULL, last_checked=123 WHERE id='ccihur'");
 const { syncSources } = await import('../src/collect.js');
 await syncSources(env.DB);

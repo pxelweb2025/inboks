@@ -15,8 +15,8 @@ export const CATEGORIES = [
     intro: 'Electric-vehicle charging in condominiums and multi-unit buildings: projects, costs, load management, incentives, Condominium Act rules for owners\u2019 EV requests, and trends, from EV news outlets, condo publications, lawyers and charging companies.' },
   { slug: 'development', name: 'New Developments & Construction', short: 'Developments', color: '#0B6E69', mark: '▲',
     intro: 'New condominium projects, development applications and construction news across Ontario. Developer announcements are labelled as such.' },
-  { slug: 'market', name: 'Market & Economy', short: 'Market', color: '#4C1D95', mark: '%',
-    intro: 'Condo sales and prices, rental markets, interest rates, construction costs and housing data.' },
+  { slug: 'real-estate', name: 'Real Estate', short: 'Real Estate', color: '#4C1D95', mark: '%',
+    intro: 'The Ontario condo market: monthly, quarterly and yearly condo sales, prices, new launches, unsold inventory and condo rents, with the trends behind them.' },
   { slug: 'insurance', name: 'Insurance & Finance', short: 'Insurance', color: '#831843', mark: '◈',
     intro: 'Condominium insurance, deductibles, risk management, audits and financial reporting.' },
   { slug: 'video', name: 'Videos & Webinars', short: 'Videos', color: '#0F1A2A', mark: '▶',
@@ -42,6 +42,8 @@ export const ENERGY_WORDS = ['energy efficiency', 'energy efficient', 'energy sa
   'smart building', 'hot water', 'domestic hot water', 'decarbonization', 'decarbonize', 'electrification', 'insulation',
   'building envelope', 'windows', 'energy benchmarking', 'demand response', 'high-rise', 'multi-unit', 'condo', 'condominium'];
 export const SOLAR_WORDS = ['solar', 'rooftop', 'net metering', 'battery storage', 'distributed energy', 'microgrid'];
+// Real Estate topic: keep only stories about condos
+export const CONDO_MARKET = ['condo', 'condos', 'condominium', 'condominiums', 'high-rise', 'highrise', 'pre-construction', 'presale', 'presales'];
 export const CANADA_WORDS = ['canada', 'canadian', 'ontario', 'toronto', 'ottawa', 'gta', 'condo', 'condominium'];
 
 export const FIRE_WORDS = ['fire', 'fires', 'firefighter', 'firefighters', 'fire safety', 'fire code', 'fire marshal',
@@ -50,7 +52,7 @@ export const FIRE_WORDS = ['fire', 'fires', 'firefighter', 'firefighters', 'fire
 // Sources that publish on many subjects: each story is filed under the topic its words fit best
 export const ROUTED = new Set(['acmo', 'acmo-news', 'cci', 'ccito', 'ccieo', 'ccigr', 'ccihur', 'ccilon', 'condobiz',
   'cpm', 'cfmd', 'fcm', 'boma']);
-export const ROUTE_TOPICS = ['governance', 'regulation', 'building', 'fire', 'ev', 'insurance', 'market'];
+export const ROUTE_TOPICS = ['governance', 'regulation', 'building', 'fire', 'ev', 'insurance', 'real-estate'];
 
 const S = (id, name, homepage, category, filter = 'condo', extra = {}) =>
   ({ id, name, homepage, category, filter, corporate: 0, ...extra });
@@ -187,21 +189,32 @@ export const SOURCES = [
   S('greatgulf', 'Great Gulf', 'https://greatgulf.com', 'development', 'topic', { corporate: 1 }),
   S('tribute', 'Tribute Communities', 'https://www.mytribute.ca', 'development', 'topic', { corporate: 1 }),
 
-  // 7. Market, economy and financial information
-  S('trreb', 'Toronto Regional Real Estate Board', 'https://trreb.ca', 'market', 'topic'),
-  S('urbanation', 'Urbanation', 'https://www.urbanation.ca', 'market', 'all'),
-  S('cmhc', 'CMHC', 'https://www.cmhc-schl.gc.ca', 'market', 'topic'),
-  S('statcan-housing', 'Statistics Canada — Housing', 'https://www150.statcan.gc.ca/n1/dai-quo/index-eng.htm', 'market', 'all',
-    { feed: 'https://www150.statcan.gc.ca/n1/rss/dai-quo/46-eng.atom' }),
-  S('statcan-construction', 'Statistics Canada — Construction', 'https://www150.statcan.gc.ca/n1/dai-quo/index-eng.htm', 'market', 'topic',
-    { feed: 'https://www150.statcan.gc.ca/n1/rss/dai-quo/34-eng.atom' }),
-  S('boc', 'Bank of Canada', 'https://www.bankofcanada.ca', 'market', 'topic'),
-  S('crea', 'Canadian Real Estate Association', 'https://www.crea.ca', 'market', 'topic'),
-  S('orea', 'Ontario Real Estate Association', 'https://www.orea.com', 'market', 'topic'),
-  S('betterdw', 'Better Dwelling', 'https://betterdwelling.com', 'market', 'topic'),
-  S('crem', 'Canadian Real Estate Magazine', 'https://www.canadianrealestatemagazine.ca', 'market', 'condo'),
-  S('rentals', 'Rentals.ca', 'https://rentals.ca', 'market', 'topic'),
-  S('altus', 'Altus Group', 'https://www.altusgroup.com', 'market', 'topic'),
+  // 7. Real estate: the condo market only (sales, prices, launches, inventory, rents).
+  // `require`: a story must mention condos (or high-rise sales) to be kept.
+  S('trreb', 'Toronto Regional Real Estate Board', 'https://trreb.ca', 'real-estate', 'all', { require: CONDO_MARKET }),
+  S('urbanation', 'Urbanation', 'https://www.urbanation.ca', 'real-estate', 'all', { require: CONDO_MARKET }),
+  S('bild', 'BILD — Building Industry and Land Development Association', 'https://www.bildgta.ca', 'real-estate', 'all',
+    { feed: 'https://www.bildgta.ca/feed/', require: CONDO_MARKET }),
+  S('oreb', 'Ottawa Real Estate Board', 'https://www.oreb.ca', 'real-estate', 'all',
+    { feed: 'https://www.oreb.ca/feed/', require: CONDO_MARKET }),
+  S('storeys', 'Storeys', 'https://storeys.com', 'real-estate', 'all',
+    { feed: 'https://storeys.com/feed/', require: CONDO_MARKET }),
+  S('cmp', 'Canadian Mortgage Professional', 'https://www.mpamag.com/ca', 'real-estate', 'all',
+    { feed: 'https://www.mpamag.com/ca/rss', require: CONDO_MARKET }),
+  S('remax', 'RE/MAX Canada', 'https://blog.remax.ca', 'real-estate', 'all',
+    { feed: 'https://blog.remax.ca/feed/', require: CONDO_MARKET, corporate: 1 }),
+  S('cmhc', 'CMHC', 'https://www.cmhc-schl.gc.ca', 'real-estate', 'all', { require: CONDO_MARKET }),
+  S('statcan-housing', 'Statistics Canada — Housing', 'https://www150.statcan.gc.ca/n1/dai-quo/index-eng.htm', 'real-estate', 'all',
+    { feed: 'https://www150.statcan.gc.ca/n1/rss/dai-quo/46-eng.atom', require: CONDO_MARKET }),
+  S('statcan-construction', 'Statistics Canada — Construction', 'https://www150.statcan.gc.ca/n1/dai-quo/index-eng.htm', 'real-estate', 'all',
+    { feed: 'https://www150.statcan.gc.ca/n1/rss/dai-quo/34-eng.atom', require: CONDO_MARKET }),
+  S('boc', 'Bank of Canada', 'https://www.bankofcanada.ca', 'real-estate', 'all', { require: CONDO_MARKET }),
+  S('crea', 'Canadian Real Estate Association', 'https://www.crea.ca', 'real-estate', 'all', { require: CONDO_MARKET }),
+  S('orea', 'Ontario Real Estate Association', 'https://www.orea.com', 'real-estate', 'all', { require: CONDO_MARKET }),
+  S('betterdw', 'Better Dwelling', 'https://betterdwelling.com', 'real-estate', 'all', { require: CONDO_MARKET }),
+  S('crem', 'Canadian Real Estate Magazine', 'https://www.canadianrealestatemagazine.ca', 'real-estate', 'all', { require: CONDO_MARKET }),
+  S('rentals', 'Rentals.ca', 'https://rentals.ca', 'real-estate', 'all', { require: CONDO_MARKET }),
+  S('altus', 'Altus Group', 'https://www.altusgroup.com', 'real-estate', 'all', { require: CONDO_MARKET }),
 
   // 8. Insurance, risk management and accounting
   S('bfl', 'BFL Canada', 'https://www.bflcanada.ca', 'insurance', 'topic'),
@@ -254,7 +267,7 @@ export const PRIORITY_TERMS = {
     'heat pump', 'solar', 'booster pump', 'bas', 'decarboni', 'electrification', 'efficien', 'incentive'],
   development: ['condo', 'condominium', 'tower', 'storey', 'residential', 'proposal', 'application', 'rezoning',
     'site plan', 'groundbreaking', 'topped off', 'occupancy', 'housing'],
-  market: ['housing', 'home sales', 'rent', 'rental', 'mortgage', 'interest rate', 'policy rate', 'inflation',
+  'real-estate': ['condo sales', 'condo market', 'new condo', 'pre-construction', 'presale', 'resale', 'home sales', 'sales', 'prices', 'benchmark', 'inventory', 'unsold', 'launch', 'bulk', 'housing', 'rent', 'rental', 'mortgage', 'interest rate', 'rent', 'rental', 'mortgage', 'interest rate', 'policy rate', 'inflation',
     'construction cost', 'building construction price', 'residential', 'real estate', 'new home'],
   insurance: ['insurance', 'insurer', 'coverage', 'flood', 'tax', 'deductible', 'property insurance', 'water damage', 'claims', 'audit',
     'financial statement', 'reserve', 'risk', 'liability', 'premium', 'severe weather'],

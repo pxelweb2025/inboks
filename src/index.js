@@ -252,8 +252,9 @@ async function route(url, env) {
   }
 
   let m;
+  if (path === '/topic/market') return Response.redirect(new URL('/topic/real-estate', url).toString(), 301);
   if (path === '/topic/management') return Response.redirect(new URL('/topic/governance', url).toString(), 301);
-  if ((m = path.match(/^\/topic\/([a-z]+)$/))) {
+  if ((m = path.match(/^\/topic\/([a-z-]+)$/))) {
     const cat = CATEGORY[m[1]];
     if (!cat) return html(R.notFoundPage(env), 404);
     const { stories, hasMore } = await list(db, 'WHERE s.category = ?', [cat.slug], page);
