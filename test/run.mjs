@@ -253,6 +253,23 @@ const cr = prepareItems({ id: 'canrea', homepage: 'https://renewablesassociation
 ], now);
 ok('renewables: keeps solar, drops general policy', () => assert.deepEqual(cr.map((r) => r.url), ['https://cr.ca/a']));
 
+console.log('Management topic removed');
+const { topicFor, syncSources: syncSrc } = await import('../src/collect.js');
+ok('CCI/ACMO/CondoBusiness stories are filed by subject', () => assert.deepEqual([
+  topicFor('Time to Investigate: Before a Small Leak Becomes a Bigger Problem', 'governance', 'condobiz', 'Water damage from leaks and plumbing.'),
+  topicFor('Preparing for your AGM: reserve fund and budget questions owners ask', 'governance', 'ccito'),
+  topicFor('Fire alarm inspections and evacuation planning in high-rise condos', 'governance', 'acmo'),
+  topicFor('Meet Your 2026–2027 CCI Eastern Ontario Board of Directors!', 'governance', 'ccieo'),
+  topicFor('Rising condo insurance premiums and deductibles', 'governance', 'cci', 'Insurance claims and premium increases.'),
+], ['building', 'governance', 'fire', 'governance', 'insurance']));
+ok('other sources keep their own topic', () => assert.equal(topicFor('Fire alarm inspections in high-rise condos', 'governance', 'lash'), 'governance'));
+sqlite.prepare(`INSERT INTO stories (url,title,title_key,summary,source_id,category,published,collected,score) VALUES (?,?,?,?,?,?,?,?,?)`)
+  .run('https://ccieo.ca/old', 'Garage restoration and concrete repair for older condo buildings', 'old-garage', '', 'ccieo', 'management', now - 200 * 86400000, now - 200 * 86400000, 1);
+await syncSrc(env.DB);
+await reassess(env.DB, now);
+ok('old Management stories are re-filed (any age)', () => assert.equal(sqlite.prepare("SELECT category FROM stories WHERE url='https://ccieo.ca/old'").get().category, 'building'));
+ok('no stories left in the removed topic', () => assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM stories WHERE category='management'").get().n, 0));
+
 console.log('Tighter filter');
 const cu = { category: 'insurance', filter: 'condo' };
 ok('drops a company AGM story', () => assert.equal(assess({ title: 'Stronger Together: ServiceMaster Restore Showcases National CAT Response at 2026 AGM', summary: '' }, cu).keep, false));

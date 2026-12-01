@@ -7,8 +7,6 @@ export const CATEGORIES = [
     intro: 'Court and Condominium Authority Tribunal decisions, AGMs and elections, liens, chargebacks, enforcement and the Condominium Act, from Ontario condominium lawyers and regulators.' },
   { slug: 'regulation', name: 'Government & Regulation', short: 'Regulation', color: '#155E75', mark: '⚖',
     intro: 'Legislation, proposed regulations, municipal by-laws and safety-authority updates that affect Ontario condominium corporations, managers and builders.' },
-  { slug: 'management', name: 'Management & Industry', short: 'Management', color: '#374151', mark: '◎',
-    intro: 'Practical guidance for condominium managers and directors from CCI chapters, ACMO and industry publications.' },
   { slug: 'building', name: 'Engineering & Building Science', short: 'Building', color: '#7A3E00', mark: '◆',
     intro: 'Reserve fund studies, garage and balcony restoration, envelopes, HVAC, elevators, fire protection, EV charging and energy, from engineers and building scientists.' },
   { slug: 'fire', name: 'Fire & Life Safety', short: 'Fire & Safety', color: '#B42318', mark: '✚',
@@ -48,6 +46,11 @@ export const CANADA_WORDS = ['canada', 'canadian', 'ontario', 'toronto', 'ottawa
 
 export const FIRE_WORDS = ['fire', 'fires', 'firefighter', 'firefighters', 'fire safety', 'fire code', 'fire marshal',
   'smoke alarm', 'smoke alarms', 'carbon monoxide', 'sprinkler', 'sprinklers', 'evacuation', 'fire alarm'];
+
+// Sources that publish on many subjects: each story is filed under the topic its words fit best
+export const ROUTED = new Set(['acmo', 'acmo-news', 'cci', 'ccito', 'ccieo', 'ccigr', 'ccihur', 'ccilon', 'tocondonews', 'condobiz',
+  'cpm', 'cfmd', 'fcm', 'boma']);
+export const ROUTE_TOPICS = ['governance', 'regulation', 'building', 'fire', 'ev', 'insurance', 'market'];
 
 const S = (id, name, homepage, category, filter = 'condo', extra = {}) =>
   ({ id, name, homepage, category, filter, corporate: 0, ...extra });
@@ -101,30 +104,30 @@ export const SOURCES = [
   S('finedeo', 'Fine & Deo', 'https://www.finedeo.com', 'governance', 'all'),
 
   // 4. Associations and industry publications
-  S('acmo', 'ACMO — Condominium Manager magazine', 'https://acmo.org/publications/cm-magazine', 'management', 'all',
+  S('acmo', 'ACMO — Condominium Manager magazine', 'https://acmo.org/publications/cm-magazine', 'governance', 'all',
     { page: { url: 'https://acmo.org/publications/cm-magazine#v3', match: '^/publications/cm-magazine/article/\\d+$' } }),
-  S('acmo-news', 'ACMO — News', 'https://acmo.org/news', 'management', 'all',
+  S('acmo-news', 'ACMO — News', 'https://acmo.org/news', 'governance', 'all',
     { page: { url: 'https://acmo.org/news#v2', match: '^/news/view/[a-z0-9-]+$' } }),
-  S('cci', 'Canadian Condominium Institute', 'https://cci.ca', 'management', 'all',
+  S('cci', 'Canadian Condominium Institute', 'https://cci.ca', 'governance', 'all',
     { page: { url: 'https://cci.ca/news#v3', match: '^/news/view/[a-z0-9-]+$' } }),
-  S('ccito', 'CCI Toronto & Area', 'https://ccitoronto.ca', 'management', 'all',
+  S('ccito', 'CCI Toronto & Area', 'https://ccitoronto.ca', 'governance', 'all',
     { page: { url: 'https://ccitoronto.ca/news', match: '^/news/view/[a-z0-9-]+$' } }),
-  S('ccieo', 'CCI Eastern Ontario', 'https://cci-easternontario.ca', 'management', 'all',
+  S('ccieo', 'CCI Eastern Ontario', 'https://cci-easternontario.ca', 'governance', 'all',
     { page: { url: 'https://cci-easternontario.ca/news#v2', match: '^/news/view/[a-z0-9-]+$' } }),
-  S('ccigr', 'CCI Grand River', 'https://cci-grc.ca', 'management', 'all',
+  S('ccigr', 'CCI Grand River', 'https://cci-grc.ca', 'governance', 'all',
     { disabled: 'The chapter blog has not been updated since 2023. Its podcast is collected through Condos Unplugged videos.' }),
-  S('ccihur', 'CCI Huronia', 'https://ccihuronia.com', 'management', 'all',
+  S('ccihur', 'CCI Huronia', 'https://ccihuronia.com', 'governance', 'all',
     { page: { url: 'https://ccihuronia.com/news#v2', match: '^/news/view/[a-z0-9-]+$' } }),
-  S('ccilon', 'CCI London', 'https://ccilondon.ca', 'management', 'all',
+  S('ccilon', 'CCI London', 'https://ccilondon.ca', 'governance', 'all',
     { disabled: 'The chapter news page only lists old event and sponsorship notices (last post 2024). Its podcast is covered by Condos Unplugged videos.' }),
-  S('tocondonews', 'Toronto Condo News', 'https://tocondonews.com', 'management', 'all'),
-  S('condobiz', 'CondoBusiness (REMI Network)', 'https://www.reminetwork.com/condobusiness/', 'management', 'all'),
-  S('cpm', 'Canadian Property Management', 'https://www.reminetwork.com/canadian-property-management/', 'management', 'topic'),
-  S('cfmd', 'Canadian Facility Management & Design', 'https://www.reminetwork.com/canadian-facility-management-design/', 'management', 'topic'),
-  S('fcm', 'Facility Cleaning & Maintenance', 'https://www.reminetwork.com/facility-cleaning-maintenance/', 'management', 'condo'),
+  S('tocondonews', 'Toronto Condo News', 'https://tocondonews.com', 'governance', 'all'),
+  S('condobiz', 'CondoBusiness (REMI Network)', 'https://www.reminetwork.com/condobusiness/', 'governance', 'all'),
+  S('cpm', 'Canadian Property Management', 'https://www.reminetwork.com/canadian-property-management/', 'building', 'topic'),
+  S('cfmd', 'Canadian Facility Management & Design', 'https://www.reminetwork.com/canadian-facility-management-design/', 'building', 'topic'),
+  S('fcm', 'Facility Cleaning & Maintenance', 'https://www.reminetwork.com/facility-cleaning-maintenance/', 'building', 'condo'),
   S('bild', 'BILD GTA', 'https://www.bildgta.ca', 'development', 'topic'),
   S('ohba', 'Ontario Home Builders’ Association', 'https://www.ohba.ca', 'development', 'topic'),
-  S('boma', 'BOMA Toronto', 'https://www.bomatoronto.org', 'management', 'topic'),
+  S('boma', 'BOMA Toronto', 'https://www.bomatoronto.org', 'building', 'topic'),
 
   // 5. Engineering and building science
   S('synergy', 'Synergy Partners', 'https://www.synergypartners.ca', 'building', 'topic'),
@@ -247,7 +250,6 @@ export const PRIORITY_TERMS = {
   regulation: ['regulation', 'amendment', 'bill ', 'proposal', 'consultation', 'by-law', 'bylaw', 'licen', 'standard',
     'housing', 'homes', 'homebuyer', 'home buyer', 'new home', 'affordable', 'building code', 'deposit', 'builder',
     'code', 'warranty', 'builder', 'elevator', 'boiler', 'electrical', 'fire'],
-  management: ['manager', 'director', 'board', 'budget', 'reserve', 'maintenance', 'communication', 'owners', 'agm', 'vendor'],
   building: ['reserve fund study', 'capital plan', 'garage', 'balcony', 'restoration', 'window', 'roof', 'waterproof',
     'hvac', 'chiller', 'boiler', 'plumbing', 'elevator', 'fire protection', 'sprinkler', 'ev charging', 'electric vehicle', 'ev charger', 'evse', 'charging station', 'load management',
     'energy', 'building automation', 'water damage', 'leak', 'structural', 'deteriorat', 'envelope', 'retrofit', 'concrete',

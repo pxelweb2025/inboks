@@ -1,8 +1,8 @@
 // The scheduled news collector. Runs every 5 minutes and handles a small batch of
 // sources each time, so it stays inside Cloudflare's free-plan limits.
-import { SOURCES, MAX_AGE_DAYS, EV_HEADLINE } from './config.js';
+import { SOURCES, MAX_AGE_DAYS, EV_HEADLINE, ROUTED, ROUTE_TOPICS, CATEGORY } from './config.js';
 import { parseXmlFeed, parseWpJson, parsePage, pageImage, looksLikeFeed, feedLinksFromHtml, FALLBACK_PATHS, WP_API_PATH } from './feed.js';
-import { assess } from './classify.js';
+import { assess, bestTopic } from './classify.js';
 import { cleanSummary, normalizeUrl, titleKey, truncate } from './text.js';
 
 const USER_AGENT = 'InboksBot/1.0 (+https://inboks.ca/sources)';
@@ -14,7 +14,13 @@ const RECHECK_NOFEED = 7 * DAY;
 const BY_ID = Object.fromEntries(SOURCES.map((s) => [s.id, s]));
 const EV_RE = new RegExp(`(?<![\\p{L}\\p{N}])(?:${EV_HEADLINE.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\p{L}\\p{N}])`, 'iu');
 // EV-charging headlines go to the EV Charging topic whatever the source
-export const topicFor = (title, category) => (category !== 'video' && EV_RE.test(title) ? 'ev' : category);
+// Multi-subject sources (CCI, ACMO, CondoBusiness...) are filed per story by keywords
+export function topicFor(title, category, sourceId, summary = '') {
+  if (category === 'video') return category;
+  if (EV_RE.test(title)) return 'ev';
+  if (ROUTED.has(sourceId)) return bestTopic({ title, summary }, ROUTE_TOPICS) || category;
+  return category;
+}
 
 export async function collect(env, { now = Date.now(), force = false } = {}) {
   const db = env.DB;
@@ -107,10 +113,18 @@ export async function reassess(db, now) {
     FROM stories st JOIN sources so ON so.id = st.source_id WHERE st.collected > ?`).bind(now - 30 * DAY).all()).results || [];
   const drop = rows.filter((r) => !assess(r, { ...r, require: BY_ID[r.sid]?.require }).keep).map((r) => r.id);
   // Move earlier EV-charging stories into the EV Charging topic
-  const toEv = rows.filter((r) => !drop.includes(r.id) && topicFor(r.title, r.category) === 'ev').map((r) => r.id);
+  const toEv = rows.filter((r) => !drop.includes(r.id) && topicFor(r.title, r.category, '') === 'ev').map((r) => r.id);
   for (let i = 0; i < toEv.length; i += 50) {
     const chunk = toEv.slice(i, i + 50);
     await db.prepare(`UPDATE stories SET category = 'ev' WHERE id IN (${chunk.map(() => '?').join(',')})`).bind(...chunk).run();
+  }
+  // Re-file stories whose topic no longer exists (e.g. the old Management topic), at any age
+  const orphans = (await db.prepare(`SELECT st.id, st.title, st.summary, st.source_id, so.category AS def FROM stories st
+    JOIN sources so ON so.id = st.source_id WHERE st.category NOT IN (SELECT value FROM json_each(?))`)
+    .bind(JSON.stringify(Object.keys(CATEGORY))).all()).results || [];
+  if (orphans.length) {
+    await db.batch(orphans.map((r) => db.prepare('UPDATE stories SET category = ? WHERE id = ?')
+      .bind(topicFor(r.title, CATEGORY[r.def] ? r.def : 'governance', r.source_id, r.summary), r.id)));
   }
   for (let i = 0; i < drop.length; i += 50) {
     const chunk = drop.slice(i, i + 50);
@@ -229,7 +243,7 @@ export function prepareItems(src, items, now) {
     const summary = cleanSummary(it.summary, title);
     const { keep, score } = assess({ title, summary }, src);
     if (!keep) continue;
-    out.push({ url, title, key: titleKey(title), summary, published, score, videoId: it.videoId, image: it.image || null, category: topicFor(title, src.category) });
+    out.push({ url, title, key: titleKey(title), summary, published, score, videoId: it.videoId, image: it.image || null, category: topicFor(title, src.category, src.id, summary) });
   }
   return out;
 }

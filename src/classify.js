@@ -17,6 +17,18 @@ const PRIORITY_RE = Object.fromEntries(
 const REQUIRE_CACHE = new Map();
 const count = (re, text) => (re ? (text.match(re) || []).length : 0);
 
+// The topic whose keywords appear most in a story (title counts double); null if none is clear
+export function bestTopic(item, topics) {
+  const text = `${item.title} ${item.title} ${item.summary || ''}`;
+  let best = null, top = 0;
+  for (const t of topics) {
+    const n = count(PRIORITY_RE[t], text) + (t === 'governance' ? count(CONDO_GOV_RE, text) : 0);
+    if (n > top) { top = n; best = t; }
+  }
+  return top >= 2 ? best : null;
+}
+const CONDO_GOV_RE = new RegExp('(?<![\\p{L}\\p{N}])(?:board|boards|directors|owners|declaration|condominium act|rules|meeting|meetings|reserve fund|budget|levy|special assessment)(?![\\p{L}\\p{N}])', 'giu');
+
 // Returns { keep, score } for an item from a given source.
 export function assess(item, source) {
   const text = `${item.title} ${item.title} ${item.summary}`; // title counts double
