@@ -56,8 +56,11 @@ export default {
     }
 
     // Look up a YouTube channel ID from a channel, handle or video address (youtube.com only)
-    if (url.pathname === '/status/yt') {
-      const target = url.searchParams.get('u') || '';
+    if (url.pathname === '/status/yt' || url.pathname.startsWith('/status/yt/')) {
+      // /status/yt/h/<handle>, /status/yt/c/<channel id>, /status/yt/v/<video id>, /status/yt/u/<user name>
+      const [, , , kind, val] = url.pathname.split('/');
+      const target = kind && val ? ({ h: `https://www.youtube.com/@${val}`, c: `https://www.youtube.com/channel/${val}`,
+        v: `https://www.youtube.com/watch?v=${val}`, u: `https://www.youtube.com/user/${val}` }[kind] || '') : (url.searchParams.get('u') || '');
       let t; try { t = new URL(target); } catch { return new Response('bad url', { status: 400 }); }
       if (!/(^|\.)youtube\.com$/.test(t.hostname)) return new Response('youtube only', { status: 400 });
       const r = await fetch(t.toString(), { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; InboksBot/1.0; +https://inboks.ca/sources)', 'Accept-Language': 'en-CA,en' } });
