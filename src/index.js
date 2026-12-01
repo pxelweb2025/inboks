@@ -83,10 +83,11 @@ export default {
       const body = await r.text();
       const items = parsePage(body, r.url || src.page.url, src.page.match);
       const hrefs = [...body.matchAll(/href\s*=\s*["']([^"']+)["']/gi)].map((m) => m[1]).filter((h) => !/\.(css|js|png|jpg|svg|ico|woff2?)(\?|$)/i.test(h));
-      const i = body.search(/news\/view|cm-magazine\/article/i);
+      const near = url.searchParams.get('near');
+      const i = near ? body.indexOf(near) : body.search(/news\/view|cm-magazine\/article/i);
       return new Response(JSON.stringify({ status: r.status, finalUrl: r.url, length: body.length,
         title: (body.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1], parsed: items.slice(0, 5),
-        sampleHrefs: hrefs.slice(0, 60), snippet: i >= 0 ? body.slice(Math.max(0, i - 900), i + 500) : body.slice(0, 1500) }, null, 1),
+        sampleHrefs: hrefs.slice(0, 60), snippet: i >= 0 ? body.slice(Math.max(0, i - 1500), i + 2500) : body.slice(0, 1500) }, null, 1),
         { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
     }
 
