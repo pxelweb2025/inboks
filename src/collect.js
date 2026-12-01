@@ -112,7 +112,7 @@ export async function syncSources(db) {
 // Re-applies the current relevance rules to recent stories, so rule changes also
 // clean up stories collected earlier.
 export async function reassess(db, now) {
-  const rows = (await db.prepare(`SELECT st.id, st.title, st.summary, so.id AS sid, so.category, so.filter, so.corporate
+  const rows = (await db.prepare(`SELECT st.id, st.title, st.summary, st.category AS cur, so.id AS sid, so.category, so.filter, so.corporate
     FROM stories st JOIN sources so ON so.id = st.source_id WHERE st.collected > ?`).bind(now - 30 * DAY).all()).results || [];
   const drop = rows.filter((r) => !assess(r, { ...r, require: BY_ID[r.sid]?.require }).keep).map((r) => r.id);
   // Move earlier EV-charging stories into the EV Charging topic
@@ -121,6 +121,11 @@ export async function reassess(db, now) {
     const chunk = toEv.slice(i, i + 50);
     await db.prepare(`UPDATE stories SET category = 'ev' WHERE id IN (${chunk.map(() => '?').join(',')})`).bind(...chunk).run();
   }
+  // Re-route recent stories from mixed-topic sources when the topic rules change
+  const moves = rows.filter((r) => !drop.includes(r.id) && ROUTED.has(r.sid))
+    .map((r) => ({ id: r.id, to: topicFor(r.title, r.category, r.sid, r.summary), from: r.cur }))
+    .filter((x) => x.to !== x.from && x.from !== 'ev' && x.from !== 'video');
+  if (moves.length) await db.batch(moves.map((x) => db.prepare('UPDATE stories SET category = ? WHERE id = ?').bind(x.to, x.id)));
   // Re-file stories whose topic no longer exists (e.g. the old Management topic), at any age
   const orphans = (await db.prepare(`SELECT st.id, st.title, st.summary, st.source_id, so.category AS def FROM stories st
     JOIN sources so ON so.id = st.source_id WHERE st.category NOT IN (SELECT value FROM json_each(?))`)

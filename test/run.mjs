@@ -315,6 +315,13 @@ sqlite.prepare(`INSERT INTO stories (url,title,title_key,summary,source_id,categ
 const removed = await reassess(env.DB, now + 1);
 ok('re-checks earlier stories and removes ones that now fail', () => { assert.ok(removed >= 1); assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM stories WHERE url='https://canund.ca/agm'").get().n, 0); });
 
+console.log('Insurance routing');
+sqlite.prepare(`INSERT INTO stories (url,title,title_key,summary,source_id,category,published,collected,score) VALUES (?,?,?,?,?,?,?,?,?)`)
+  .run('https://cpm.ca/util', 'Toronto condos face higher utility costs in 2027', 'util', '', 'cpm', 'insurance', now, now, 1);
+await reassess(env.DB, now + 2);
+ok('general condo stories move out of Insurance', () => assert.notEqual(sqlite.prepare("SELECT category FROM stories WHERE url='https://cpm.ca/util'").get().category, 'insurance'));
+ok('real insurance stories still route to Insurance', () => assert.equal(topicFor("Don't Get Caught Uncovered: Insurance for Condos", 'governance', 'ccihur'), 'insurance'));
+
 console.log('Source refresh');
 sqlite.exec("INSERT OR REPLACE INTO sources (id,name,homepage,category,filter,status,last_checked) VALUES ('statcan','Old StatCan','x','market','topic','error',5)");
 sqlite.prepare(`INSERT INTO stories (url,title,title_key,summary,source_id,category,published,collected,score) VALUES (?,?,?,?,?,?,?,?,?)`).run('https://news.ontario.ca/x', 'Leftover story', 'leftover', '', 'statcan', 'market', now, now, 1);

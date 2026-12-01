@@ -168,8 +168,7 @@ export const SOURCES = [
   S('plugndrive', 'Plug\u2019n Drive', 'https://www.plugndrive.ca', 'ev', 'all',
     { feed: 'https://www.plugndrive.ca/feed/', require: MURB_WORDS }),
   S('swtch', 'SWTCH Energy', 'https://swtchenergy.com', 'ev', 'all',
-    { corporate: 1, require: CANADA_WORDS,
-      page: { url: 'https://swtchenergy.com/blog/', match: '^/blog/(news|ev-insights|technology-spotlight|incentives|case-studies)/[a-z0-9-]+$' } }),
+    { corporate: 1, require: CANADA_WORDS, feed: 'https://swtchenergy.com/feed/' }),
 
   // 6. New developments and construction
   S('urbantoronto', 'UrbanToronto', 'https://urbantoronto.ca', 'development', 'topic'),
@@ -256,9 +255,9 @@ export const PRIORITY_TERMS = {
     'heat pump', 'solar', 'booster pump', 'bas', 'decarboni', 'electrification', 'efficien', 'incentive'],
   development: ['condo', 'condominium', 'tower', 'storey', 'residential', 'proposal', 'application', 'rezoning',
     'site plan', 'groundbreaking', 'topped off', 'occupancy', 'housing'],
-  market: ['condo', 'housing', 'home sales', 'rent', 'rental', 'mortgage', 'interest rate', 'policy rate', 'inflation',
+  market: ['housing', 'home sales', 'rent', 'rental', 'mortgage', 'interest rate', 'policy rate', 'inflation',
     'construction cost', 'building construction price', 'residential', 'real estate', 'new home'],
-  insurance: ['condo', 'condominium', 'deductible', 'property insurance', 'water damage', 'claims', 'audit',
+  insurance: ['insurance', 'insurer', 'coverage', 'flood', 'tax', 'deductible', 'property insurance', 'water damage', 'claims', 'audit',
     'financial statement', 'reserve', 'risk', 'liability', 'premium', 'severe weather'],
   fire: ['fire safety', 'fire code', 'fire marshal', 'smoke alarm', 'carbon monoxide', 'sprinkler', 'fire alarm', 'alarm',
     'high-rise', 'highrise', 'inspection', 'evacuation', 'emergency', 'lithium', 'e-bike', 'battery', 'prevention', 'firefighting'],
