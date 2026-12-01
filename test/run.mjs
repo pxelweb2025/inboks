@@ -240,6 +240,19 @@ const lawEv = prepareItems({ id: 'lash', homepage: 'https://www.lashcondolaw.com
 ok('EV headlines from any source go to the EV Charging topic', () => assert.deepEqual(lawEv.map((r) => r.category), ['ev', 'governance']));
 ok('EV sources file into EV Charging', () => assert.ok(ea.every((r) => r.category === 'ev')));
 
+console.log('Building energy');
+const mb = prepareItems({ id: 'mechbiz', homepage: 'https://www.mechanicalbusiness.com', category: 'building', filter: 'all' }, [
+  { title: 'Vancouver to enact bylaw on replacing hot water equipment', link: 'https://mb.ca/a', date: now - 1000, summary: '' },
+  { title: 'New board of directors chair at NKBA', link: 'https://mb.ca/b', date: now - 1000, summary: 'Kitchen and bath association.' },
+  { title: 'Cold-climate heat pumps for Toronto high-rises', link: 'https://mb.ca/c', date: now - 1000, summary: '' },
+], now);
+ok('trade magazine: keeps equipment news, drops people news', () => assert.deepEqual(mb.map((r) => r.url), ['https://mb.ca/c']));
+const cr = prepareItems({ id: 'canrea', homepage: 'https://renewablesassociation.ca', category: 'building', filter: 'all' }, [
+  { title: 'Rooftop solar on Ontario condos: what boards should know', link: 'https://cr.ca/a', date: now - 1000, summary: '' },
+  { title: 'Energy and Electricity Workforce Alliance launches', link: 'https://cr.ca/b', date: now - 1000, summary: '' },
+], now);
+ok('renewables: keeps solar, drops general policy', () => assert.deepEqual(cr.map((r) => r.url), ['https://cr.ca/a']));
+
 console.log('Tighter filter');
 const cu = { category: 'insurance', filter: 'condo' };
 ok('drops a company AGM story', () => assert.equal(assess({ title: 'Stronger Together: ServiceMaster Restore Showcases National CAT Response at 2026 AGM', summary: '' }, cu).keep, false));

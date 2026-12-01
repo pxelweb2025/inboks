@@ -37,6 +37,13 @@ export const MURB_WORDS = ['condo', 'condos', 'condominium', 'condominiums', 'mu
 // Stories from any source whose headline is about EV charging go to the EV Charging topic
 export const EV_HEADLINE = ['ev charging', 'ev charger', 'ev chargers', 'electric vehicle charging', 'electric vehicle charger',
   'electric vehicle chargers', 'evse', 'charging stations', 'charging station', 'ev-ready', 'ev ready'];
+// Building energy: used to keep only on-subject stories from broader energy and trade sources
+export const ENERGY_WORDS = ['energy efficiency', 'energy efficient', 'energy saving', 'energy savings', 'energy retrofit', 'retrofit', 'retrofits',
+  'deep retrofit', 'heat pump', 'heat pumps', 'solar', 'solar panels', 'rooftop solar', 'boiler', 'boilers', 'chiller', 'chillers',
+  'booster pump', 'booster pumps', 'pump', 'pumps', 'hvac', 'ventilation', 'building automation', 'bas', 'building controls',
+  'smart building', 'hot water', 'domestic hot water', 'decarbonization', 'decarbonize', 'electrification', 'insulation',
+  'building envelope', 'windows', 'energy benchmarking', 'demand response', 'high-rise', 'multi-unit', 'condo', 'condominium'];
+export const SOLAR_WORDS = ['solar', 'rooftop', 'net metering', 'battery storage', 'distributed energy', 'microgrid'];
 export const CANADA_WORDS = ['canada', 'canadian', 'ontario', 'toronto', 'ottawa', 'gta', 'condo', 'condominium'];
 
 export const FIRE_WORDS = ['fire', 'fires', 'firefighter', 'firefighters', 'fire safety', 'fire code', 'fire marshal',
@@ -137,6 +144,21 @@ export const SOURCES = [
   S('ashrae', 'ASHRAE', 'https://www.ashrae.org', 'building', 'topic'),
   S('gbc', 'Green Building Canada', 'https://greenbuildingcanada.ca', 'building', 'topic'),
   S('cagbc', 'Canada Green Building Council', 'https://www.cagbc.org', 'building', 'topic'),
+  // Building energy: retrofits, solar, heat pumps, pumps, building automation
+  S('taf', 'The Atmospheric Fund', 'https://taf.ca', 'building', 'all', { feed: 'https://taf.ca/feed/', require: ENERGY_WORDS }),
+  S('efficiencycan', 'Efficiency Canada', 'https://www.efficiencycanada.org', 'building', 'all',
+    { feed: 'https://www.efficiencycanada.org/feed/', require: ENERGY_WORDS }),
+  S('saveonenergy', 'Save on Energy (IESO)', 'https://saveonenergy.ca', 'building', 'all',
+    { page: { url: 'https://saveonenergy.ca/News-and-Updates', match: '^/News-and-Updates/[A-Za-z0-9-]{8,}$' } }),
+  S('canrea', 'Canadian Renewable Energy Association', 'https://renewablesassociation.ca', 'building', 'all',
+    { feed: 'https://renewablesassociation.ca/feed/', require: SOLAR_WORDS }),
+  S('mechbiz', 'Mechanical Business', 'https://www.mechanicalbusiness.com', 'building', 'all',
+    { feed: 'https://www.mechanicalbusiness.com/feed/', require: ENERGY_WORDS }),
+  S('hpac', 'HPAC Magazine', 'https://www.hpacmag.com', 'building', 'all',
+    { feed: 'https://www.hpacmag.com/feed/', require: ENERGY_WORDS }),
+  S('armstrong', 'Armstrong Fluid Technology', 'https://armstrongfluidtechnology.com', 'building', 'all',
+    { corporate: 1, feed: 'https://blog.armstrongfluidtechnology.com/rss.xml', require: ENERGY_WORDS }),
+
   // EV charging in condos
   S('electricautonomy', 'Electric Autonomy Canada', 'https://electricautonomy.ca', 'ev', 'all',
     { feed: 'https://electricautonomy.ca/feed/', require: MURB_WORDS }),
@@ -228,7 +250,8 @@ export const PRIORITY_TERMS = {
   management: ['manager', 'director', 'board', 'budget', 'reserve', 'maintenance', 'communication', 'owners', 'agm', 'vendor'],
   building: ['reserve fund study', 'capital plan', 'garage', 'balcony', 'restoration', 'window', 'roof', 'waterproof',
     'hvac', 'chiller', 'boiler', 'plumbing', 'elevator', 'fire protection', 'sprinkler', 'ev charging', 'electric vehicle', 'ev charger', 'evse', 'charging station', 'load management',
-    'energy', 'building automation', 'water damage', 'leak', 'structural', 'deteriorat', 'envelope', 'retrofit', 'concrete'],
+    'energy', 'building automation', 'water damage', 'leak', 'structural', 'deteriorat', 'envelope', 'retrofit', 'concrete',
+    'heat pump', 'solar', 'booster pump', 'bas', 'decarboni', 'electrification', 'efficien', 'incentive'],
   development: ['condo', 'condominium', 'tower', 'storey', 'residential', 'proposal', 'application', 'rezoning',
     'site plan', 'groundbreaking', 'topped off', 'occupancy', 'housing'],
   market: ['condo', 'housing', 'home sales', 'rent', 'rental', 'mortgage', 'interest rate', 'policy rate', 'inflation',
