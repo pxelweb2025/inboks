@@ -4,7 +4,9 @@ import { CATEGORY } from './config.js';
 import * as R from './render.js';
 import { SCHEMA } from './schema.js';
 import { SOURCES } from './config.js';
-import { parsePage } from './feed.js';
+import { parsePage, parseXmlFeed } from './feed.js';
+import { prepareItems } from './collect.js';
+import { assess } from './classify.js';
 import * as I from './icons.js';
 
 // Creates the database tables on first run, so no manual setup is needed.
@@ -50,6 +52,20 @@ export default {
       const stories = await db.prepare('SELECT COUNT(*) AS n, MAX(collected) AS last FROM stories').first();
       return new Response(JSON.stringify({ now: Date.now(), build: 'status-v1', collector, counts, stories, rows }, null, 1),
         { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+    }
+
+    // Diagnose a feed source: which items does the filter keep, and why? (configured sources only)
+    if (url.pathname.startsWith('/status/feed/')) {
+      const fid = url.pathname.split('/')[3];
+      const src = SOURCES.find((x) => x.id === fid && x.feed);
+      if (!src) return new Response('unknown source', { status: 404 });
+      const r = await fetch(src.feed, { headers: { 'User-Agent': 'InboksBot/1.0 (+https://inboks.ca/sources)' }, redirect: 'follow' });
+      const items = parseXmlFeed(await r.text());
+      const now = Date.now();
+      const kept = new Set(prepareItems(src, items, now).map((x) => x.title));
+      const rows = items.slice(0, 20).map((it) => ({ title: it.title, date: it.date ? new Date(it.date).toISOString() : null,
+        summary: (it.summary || '').slice(0, 160), assess: assess({ title: it.title, summary: it.summary || '' }, src), kept: kept.has(it.title) }));
+      return new Response(JSON.stringify({ status: r.status, items: items.length, rows }, null, 1), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
     }
 
     // Diagnose a page-reader source: what does the site send our collector? (configured sources only)
