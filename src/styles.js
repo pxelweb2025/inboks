@@ -61,6 +61,8 @@ section{margin-bottom:48px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--solid);color:var(--on-solid);padding:12px 18px;border-radius:12px;font-size:14px;max-width:calc(100% - 32px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;overflow-wrap:anywhere}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 @media (max-width:720px){.toast{bottom:96px}}
+.slide img.art{opacity:.45;object-position:70% 20%}
+.lead img.art{object-position:right center}
 .crumbs{font-size:14px;color:var(--ink2);margin:0 0 14px}
 .crumbs a{color:var(--ink2)}
 .story{max-width:860px}

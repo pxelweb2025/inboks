@@ -86,6 +86,8 @@ export async function collect(env, { now = Date.now(), force = false } = {}) {
 const ONCE = [
   // metroEV was first read from its blog page with headlines and links out of step
   ['metroev-page-cleanup', "DELETE FROM stories WHERE source_id = 'metroev'"],
+  // Look again for a photo inside articles that had no share picture
+  ['recheck-pictures-1', "UPDATE stories SET image = NULL WHERE image = ''"],
 ];
 export async function runOnce(db) {
   for (const [key, sql] of ONCE) {

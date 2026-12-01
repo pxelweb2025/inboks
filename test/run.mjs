@@ -141,6 +141,19 @@ ok('company announcements are labelled', () => assert.match(home.body, /Company 
 ok('key dates appear', () => assert.match(home.body, /Coming into force/));
 ok('search finds stories', async () => {});
 
+console.log('Pictures for every story');
+const { contentImage } = await import('../src/feed.js');
+ok('finds a photo inside the article when there is no share picture', () => assert.equal(contentImage('<header><img src="/logo.png"></header><main><img src="/img/esa-logo.png" width="200"><img src="/uploads/2026/11/panel.jpg" width="800" height="450"></main>', 'https://esasafe.com/a'), 'https://esasafe.com/uploads/2026/11/panel.jpg'));
+ok('ignores logos and icons inside articles', () => assert.equal(contentImage('<main><img src="/icons/x.png"><img src="/media/ontario-logo.jpg"><img src="/a/b.jpg" width="40"></main>', 'https://x.ca/'), null));
+ok('stories without a photo get the topic illustration', () => { assert.match(home.body, /src="\/art\/[a-z-]+-[0-2]\.svg"/); assert.ok(!/class="cover" style/.test(home.body.replace(/class="cover has-pic"/g, ''))); });
+ok('photos fall back to the illustration if they fail to load', () => assert.match(home.body, /onerror="this.onerror=null;this.src='\/art\//));
+for (const slug of ['governance', 'regulation', 'building', 'fire', 'ev', 'development', 'real-estate', 'insurance', 'video']) {
+  const r = await get(`/art/${slug}-2.svg`);
+  ok(`illustration for ${slug}`, () => { assert.equal(r.status, 200); assert.match(r.type, /svg/); assert.match(r.body, /^<svg/); });
+}
+const badArt = await get('/art/nothing-1.svg');
+ok('unknown illustrations are not found', () => assert.equal(badArt.status, 404));
+
 console.log('Story pages');
 const sid = sqlite.prepare("SELECT id FROM stories WHERE url='https://urbantoronto.ca/a'").get().id;
 ok('share buttons point to the Inboks story page', () => { assert.match(home.body, new RegExp('data-share="/story/' + sid + '-two-25-storey-condo-towers-proposed-at-highway-7-and-kennedy"')); assert.ok(!/data-share="https?:/.test(home.body)); });

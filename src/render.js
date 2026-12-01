@@ -1,5 +1,6 @@
 // Server-rendered HTML for every page. All text from feeds goes through esc().
 import { CSS } from './styles.js';
+import { artPath } from './art.js';
 import { CATEGORIES, CATEGORY } from './config.js';
 import { esc } from './text.js';
 
@@ -229,16 +230,17 @@ const out = (s) => `href="${esc(s.url)}" rel="noopener"`;
 
 // Publisher's picture (decorative: the headline sits right next to it). If it fails to
 // load it removes itself and the topic colour shows instead.
-const pic = (s, cls, eager = false) => (s.image
-  ? `<img class="${cls}" src="${esc(s.image)}" alt="" ${eager ? '' : 'loading="lazy" '}decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`
-  : '');
+// The story's own photo, or Inboks' illustrated picture for its topic when it has none
+// (also used if the photo fails to load)
+const pic = (s, cls, eager = false) => {
+  const art = artPath(s);
+  return `<img class="${cls}${s.image ? '' : ' art'}" src="${esc(s.image || art)}" alt="" ${eager ? '' : 'loading="lazy" '}decoding="async" referrerpolicy="no-referrer"${s.image ? ` onerror="this.onerror=null;this.src='${art}'"` : ''}>`;
+};
 
 export function card(s, now) {
   const c = CATEGORY[s.category] || CATEGORIES[0];
   return `<article class="card">
-  ${s.image
-    ? `<div class="thumb" style="background:${c.color}">${pic(s, 'ph')}<span class="tcat">${esc(c.short)}</span></div>`
-    : `<div class="cover" style="background:${c.color}"><span class="cat">${esc(c.short)}</span><span class="mk" aria-hidden="true">${c.mark}</span></div>`}
+  <div class="thumb" style="background:${c.color}">${pic(s, 'ph')}<span class="tcat">${esc(c.short)}</span></div>
   <div class="in">
     <div class="meta"><a href="/source/${esc(s.source_id)}">${esc(s.source_name)}</a> · <time datetime="${new Date(s.published).toISOString()}">${niceDate(s.published, now)}</time>${corpTag(s)}</div>
     <h3><a ${out(s)}>${esc(s.title)}</a></h3>
@@ -251,7 +253,7 @@ export function card(s, now) {
 function leadBlock(s, now, i = 0, total = 1) {
   const c = CATEGORY[s.category] || CATEGORIES[0];
   return `<article class="lead"${i ? ' hidden' : ''} aria-roledescription="slide" aria-label="${i + 1} of ${total}">
-  <div class="cover${s.image ? ' has-pic' : ''}" style="background:${c.color}">${pic(s, 'bg', i === 0)}
+  <div class="cover has-pic" style="background:${c.color}">${pic(s, 'bg', i === 0)}
     <div class="row" style="justify-content:space-between"><span class="pill">${esc(c.name)}</span><span style="font-size:13px">${esc(s.source_name)} · ${niceDate(s.published, now)}</span></div>
     <h2><a ${out(s)} style="color:#fff">${esc(s.title)}</a></h2>
   </div>
@@ -264,7 +266,7 @@ function leadBlock(s, now, i = 0, total = 1) {
 
 function slide(s, i, total, now) {
   const c = CATEGORY[s.category] || CATEGORIES[0];
-  return `<div class="slide"><article class="${s.image ? 'has-pic' : ''}" style="background:${c.color}">${pic(s, 'bg', i === 0)}
+  return `<div class="slide"><article class="has-pic" style="background:${c.color}">${pic(s, 'bg', i === 0)}
   <div class="row s-top" style="justify-content:space-between"><span class="pill">${esc(c.short)}</span><span style="font-size:12px">${i + 1} of ${total}</span></div>
   <div class="mid">
     <span style="font-size:13px;opacity:.9">${esc(s.source_name)} · ${niceDate(s.published, now)}${s.corporate ? ' · Company announcement' : ''}</span>
@@ -362,7 +364,7 @@ export function storyPage(env, { s, more, now }) {
   const desc = s.summary ? s.summary.slice(0, 200) : `${s.title}, from ${s.source_name}. Ontario condominium news on Inboks.`;
   const body = `<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> › <a href="/topic/${c.slug}">${esc(c.name)}</a></nav>
 <article class="lead story">
-  <div class="cover${s.image ? ' has-pic' : ''}" style="background:${c.color}">${pic(s, 'bg', true)}
+  <div class="cover has-pic" style="background:${c.color}">${pic(s, 'bg', true)}
     <div class="row" style="justify-content:space-between"><a class="pill" href="/topic/${c.slug}" style="color:#fff">${esc(c.name)}</a></div>
     <div>
       <div style="font-size:14px;opacity:.92;margin-bottom:8px"><a href="/source/${esc(s.source_id)}" style="color:#fff">${esc(s.source_name)}</a> · <time datetime="${new Date(s.published).toISOString()}">${niceDate(s.published, now)}</time></div>

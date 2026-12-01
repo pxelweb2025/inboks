@@ -202,5 +202,23 @@ export function pageImage(html, base) {
       if (u) return u;
     }
   }
+  return contentImage(head, base);
+}
+
+// No share picture: use the first real photo inside the article (not logos, icons or badges)
+const SKIP_IMG = /(logo|icon|avatar|badge|banner-ad|sprite|placeholder|flag|social|share|button|arrow|footer|header|wordmark|seal|signature|qr)/i;
+export function contentImage(html, base) {
+  const start = html.search(/<(main|article)\b|<div[^>]+(id|class)="[^"]*(content|article|post|entry|body-copy|news)[^"]*"/i);
+  const body = html.slice(start >= 0 ? start : 0).replace(/<(nav|footer|aside|header)\b[\s\S]*?<\/\1>/gi, ' ');
+  for (const im of (body.match(/<img\b[^>]*>/gi) || []).slice(0, 25)) {
+    const src = attr(im, 'data-src') || attr(im, 'data-lazy-src') || attr(im, 'src') ||
+      (attr(im, 'srcset') || attr(im, 'data-srcset')).split(',').pop().trim().split(/\s+/)[0];
+    if (!src || /^data:/i.test(src)) continue;
+    const w = parseInt(attr(im, 'width') || '0', 10), h = parseInt(attr(im, 'height') || '0', 10);
+    if ((w && w < 300) || (h && h < 150)) continue;
+    if (SKIP_IMG.test(src) || SKIP_IMG.test(attr(im, 'class')) || SKIP_IMG.test(attr(im, 'alt'))) continue;
+    const u = cleanImage(src, base);
+    if (u && /\.(jpe?g|png|webp|avif)(\?|$)/i.test(u)) return u;
+  }
   return null;
 }

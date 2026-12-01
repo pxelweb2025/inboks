@@ -8,6 +8,7 @@ import { parsePage, parseXmlFeed } from './feed.js';
 import { prepareItems } from './collect.js';
 import { assess } from './classify.js';
 import * as I from './icons.js';
+import { artSvg } from './art.js';
 
 // Creates the database tables on first run, so no manual setup is needed.
 let schemaReady = false;
@@ -194,6 +195,11 @@ function appAsset(path, env) {
       ],
     };
     return new Response(JSON.stringify(manifest), { headers: { 'content-type': 'application/manifest+json; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
+  }
+  const art = path.match(/^\/art\/([a-z-]+)-(\d)\.svg$/);
+  if (art) {
+    const svg = artSvg(art[1], art[2]);
+    if (svg) return new Response(svg, { headers: { 'content-type': 'image/svg+xml; charset=utf-8', 'cache-control': 'public, max-age=604800' } });
   }
   if (path === '/sw.js') return new Response(SW_JS, { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-cache' } });
   return null;
