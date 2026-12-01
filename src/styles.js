@@ -36,6 +36,7 @@ h1,h2,h3{font-family:"Space Grotesk",Inter,system-ui,sans-serif;letter-spacing:-
 .icon[aria-pressed="true"]{background:var(--solid);color:var(--on-solid);border-color:var(--solid)}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:0 0 14px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
+@media (min-width:721px){.chips{flex-wrap:wrap;overflow:visible;gap:5px}.chip{padding:0 10px;font-size:13px;height:34px}}
 .chip{display:inline-flex;align-items:center;height:36px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:500;white-space:nowrap;border:1px solid var(--line);background:var(--soft)}
 .chip.on{background:var(--solid);color:var(--on-solid);border-color:var(--solid)}
 

@@ -1,6 +1,6 @@
 // The scheduled news collector. Runs every 5 minutes and handles a small batch of
 // sources each time, so it stays inside Cloudflare's free-plan limits.
-import { SOURCES, MAX_AGE_DAYS } from './config.js';
+import { SOURCES, MAX_AGE_DAYS, EV_HEADLINE } from './config.js';
 import { parseXmlFeed, parseWpJson, parsePage, pageImage, looksLikeFeed, feedLinksFromHtml, FALLBACK_PATHS, WP_API_PATH } from './feed.js';
 import { assess } from './classify.js';
 import { cleanSummary, normalizeUrl, titleKey, truncate } from './text.js';
@@ -12,6 +12,9 @@ const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 const RECHECK_OK = 45 * MIN;
 const RECHECK_NOFEED = 7 * DAY;
 const BY_ID = Object.fromEntries(SOURCES.map((s) => [s.id, s]));
+const EV_RE = new RegExp(`(?<![\\p{L}\\p{N}])(?:${EV_HEADLINE.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\p{L}\\p{N}])`, 'iu');
+// EV-charging headlines go to the EV Charging topic whatever the source
+export const topicFor = (title, category) => (category !== 'video' && EV_RE.test(title) ? 'ev' : category);
 
 export async function collect(env, { now = Date.now(), force = false } = {}) {
   const db = env.DB;
@@ -103,6 +106,12 @@ export async function reassess(db, now) {
   const rows = (await db.prepare(`SELECT st.id, st.title, st.summary, so.id AS sid, so.category, so.filter, so.corporate
     FROM stories st JOIN sources so ON so.id = st.source_id WHERE st.collected > ?`).bind(now - 30 * DAY).all()).results || [];
   const drop = rows.filter((r) => !assess(r, { ...r, require: BY_ID[r.sid]?.require }).keep).map((r) => r.id);
+  // Move earlier EV-charging stories into the EV Charging topic
+  const toEv = rows.filter((r) => !drop.includes(r.id) && topicFor(r.title, r.category) === 'ev').map((r) => r.id);
+  for (let i = 0; i < toEv.length; i += 50) {
+    const chunk = toEv.slice(i, i + 50);
+    await db.prepare(`UPDATE stories SET category = 'ev' WHERE id IN (${chunk.map(() => '?').join(',')})`).bind(...chunk).run();
+  }
   for (let i = 0; i < drop.length; i += 50) {
     const chunk = drop.slice(i, i + 50);
     await db.prepare(`DELETE FROM stories WHERE id IN (${chunk.map(() => '?').join(',')})`).bind(...chunk).run();
@@ -220,7 +229,7 @@ export function prepareItems(src, items, now) {
     const summary = cleanSummary(it.summary, title);
     const { keep, score } = assess({ title, summary }, src);
     if (!keep) continue;
-    out.push({ url, title, key: titleKey(title), summary, published, score, videoId: it.videoId, image: it.image || null });
+    out.push({ url, title, key: titleKey(title), summary, published, score, videoId: it.videoId, image: it.image || null, category: topicFor(title, src.category) });
   }
   return out;
 }
@@ -232,7 +241,7 @@ async function saveItems(db, src, items, now) {
     INSERT OR IGNORE INTO stories (url, title, title_key, summary, source_id, category, published, collected, score, corporate, video_id, image)
     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?13
     WHERE NOT EXISTS (SELECT 1 FROM stories WHERE title_key = ?3 AND published > ?12)`)
-    .bind(r.url, r.title, r.key, r.summary, src.id, src.category, r.published, now, r.score, src.corporate ? 1 : 0, r.videoId, now - 60 * DAY, r.image));
+    .bind(r.url, r.title, r.key, r.summary, src.id, r.category, r.published, now, r.score, src.corporate ? 1 : 0, r.videoId, now - 60 * DAY, r.image));
   const added = (await db.batch(stmts)).reduce((n, x) => n + (x.meta?.changes || 0), 0);
   // Give stories collected before pictures were supported their feed picture
   const withImg = rows.filter((r) => r.image);

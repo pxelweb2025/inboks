@@ -13,6 +13,8 @@ export const CATEGORIES = [
     intro: 'Reserve fund studies, garage and balcony restoration, envelopes, HVAC, elevators, fire protection, EV charging and energy, from engineers and building scientists.' },
   { slug: 'fire', name: 'Fire & Life Safety', short: 'Fire & Safety', color: '#B42318', mark: '✚',
     intro: 'Fire safety news for condominium buildings: fire department and Fire Marshal updates, fire code changes, alarms, sprinklers, inspections and emergency planning, plus announcements from fire-protection companies (labelled as company announcements).' },
+  { slug: 'ev', name: 'EV Charging', short: 'EV Charging', color: '#15803D', mark: 'EV',
+    intro: 'Electric-vehicle charging in condominiums and multi-unit buildings: projects, costs, load management, incentives, Condominium Act rules for owners\u2019 EV requests, and trends, from EV news outlets, condo publications, lawyers and charging companies.' },
   { slug: 'development', name: 'New Developments & Construction', short: 'Developments', color: '#0B6E69', mark: '▲',
     intro: 'New condominium projects, development applications and construction news across Ontario. Developer announcements are labelled as such.' },
   { slug: 'market', name: 'Market & Economy', short: 'Market', color: '#4C1D95', mark: '%',
@@ -28,6 +30,15 @@ export const CATEGORY = Object.fromEntries(CATEGORIES.map((c) => [c.slug, c]));
 //         'topic' = keep if it matches condo terms OR the topic's keywords
 //         'condo' = keep only if it clearly concerns condominiums
 // corporate: 1 = company announcements (labelled "Company announcement")
+// EV news is kept only when it is about charging where people live in multi-unit buildings
+export const MURB_WORDS = ['condo', 'condos', 'condominium', 'condominiums', 'murb', 'murbs', 'multi-unit', 'multi-unit residential',
+  'apartment', 'apartments', 'multifamily', 'multi-family', 'residential building', 'residential buildings', 'strata', 'parking garage',
+  'high-rise', 'rental building', 'rental buildings'];
+// Stories from any source whose headline is about EV charging go to the EV Charging topic
+export const EV_HEADLINE = ['ev charging', 'ev charger', 'ev chargers', 'electric vehicle charging', 'electric vehicle charger',
+  'electric vehicle chargers', 'evse', 'charging stations', 'charging station', 'ev-ready', 'ev ready'];
+export const CANADA_WORDS = ['canada', 'canadian', 'ontario', 'toronto', 'ottawa', 'gta', 'condo', 'condominium'];
+
 export const FIRE_WORDS = ['fire', 'fires', 'firefighter', 'firefighters', 'fire safety', 'fire code', 'fire marshal',
   'smoke alarm', 'smoke alarms', 'carbon monoxide', 'sprinkler', 'sprinklers', 'evacuation', 'fire alarm'];
 
@@ -126,6 +137,14 @@ export const SOURCES = [
   S('ashrae', 'ASHRAE', 'https://www.ashrae.org', 'building', 'topic'),
   S('gbc', 'Green Building Canada', 'https://greenbuildingcanada.ca', 'building', 'topic'),
   S('cagbc', 'Canada Green Building Council', 'https://www.cagbc.org', 'building', 'topic'),
+  // EV charging in condos
+  S('electricautonomy', 'Electric Autonomy Canada', 'https://electricautonomy.ca', 'ev', 'all',
+    { feed: 'https://electricautonomy.ca/feed/', require: MURB_WORDS }),
+  S('plugndrive', 'Plug\u2019n Drive', 'https://www.plugndrive.ca', 'ev', 'all',
+    { feed: 'https://www.plugndrive.ca/feed/', require: MURB_WORDS }),
+  S('swtch', 'SWTCH Energy', 'https://swtchenergy.com', 'ev', 'all',
+    { corporate: 1, require: CANADA_WORDS,
+      page: { url: 'https://swtchenergy.com/blog/', match: '^/blog/(news|ev-insights|technology-spotlight|incentives|case-studies)/[a-z0-9-]+$' } }),
 
   // 6. New developments and construction
   S('urbantoronto', 'UrbanToronto', 'https://urbantoronto.ca', 'development', 'topic'),
@@ -208,7 +227,7 @@ export const PRIORITY_TERMS = {
     'code', 'warranty', 'builder', 'elevator', 'boiler', 'electrical', 'fire'],
   management: ['manager', 'director', 'board', 'budget', 'reserve', 'maintenance', 'communication', 'owners', 'agm', 'vendor'],
   building: ['reserve fund study', 'capital plan', 'garage', 'balcony', 'restoration', 'window', 'roof', 'waterproof',
-    'hvac', 'chiller', 'boiler', 'plumbing', 'elevator', 'fire protection', 'sprinkler', 'ev charging', 'electric vehicle',
+    'hvac', 'chiller', 'boiler', 'plumbing', 'elevator', 'fire protection', 'sprinkler', 'ev charging', 'electric vehicle', 'ev charger', 'evse', 'charging station', 'load management',
     'energy', 'building automation', 'water damage', 'leak', 'structural', 'deteriorat', 'envelope', 'retrofit', 'concrete'],
   development: ['condo', 'condominium', 'tower', 'storey', 'residential', 'proposal', 'application', 'rezoning',
     'site plan', 'groundbreaking', 'topped off', 'occupancy', 'housing'],
@@ -218,6 +237,7 @@ export const PRIORITY_TERMS = {
     'financial statement', 'reserve', 'risk', 'liability', 'premium', 'severe weather'],
   fire: ['fire safety', 'fire code', 'fire marshal', 'smoke alarm', 'carbon monoxide', 'sprinkler', 'fire alarm', 'alarm',
     'high-rise', 'highrise', 'inspection', 'evacuation', 'emergency', 'lithium', 'e-bike', 'battery', 'prevention', 'firefighting'],
+  ev: ['ev charging', 'electric vehicle', 'ev charger', 'evse', 'charging station', 'load management', 'level 2', 'charger', 'chargers', 'incentive'],
   video: [],
 };
 

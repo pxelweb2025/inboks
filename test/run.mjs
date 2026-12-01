@@ -221,6 +221,25 @@ ok('housing ministry: housing news kept, appointments dropped', () => {
   assert.equal(assess({ title: 'Ontario Appoints Heads of Council in Eight Upper-Tier Municipalities', summary: '' }, mmah).keep, false);
 });
 
+console.log('EV charging');
+const ea = prepareItems({ id: 'electricautonomy', homepage: 'https://electricautonomy.ca', category: 'building', filter: 'all' }, [
+  { title: 'SWTCH project modernizes older MURBs with more than 400 new EV chargers', link: 'https://electricautonomy.ca/a', date: now - 1000, summary: '' },
+  { title: 'Prevost unveils first battery-electric highway coach', link: 'https://electricautonomy.ca/b', date: now - 1000, summary: 'A new bus.' },
+], now);
+ok('EV news: keeps charging in condos/MURBs, drops vehicles', () => assert.deepEqual(ea.map((r) => r.url), ['https://electricautonomy.ca/a']));
+const sw = prepareItems({ id: 'swtch', homepage: 'https://swtchenergy.com', category: 'building', filter: 'all' }, [
+  { title: 'Groupe Denux Installs 400+ SWTCH EV Chargers to Retrofit 21 Apartment Communities across Canada', link: 'https://swtchenergy.com/blog/news/a', date: now - 1000, summary: '' },
+  { title: 'Colorado fleet operators can get $5,000 to $150,000 per charging port', link: 'https://swtchenergy.com/blog/incentives/b', date: now - 1000, summary: '' },
+], now);
+ok('SWTCH: keeps Canadian projects, drops US grants', () => assert.deepEqual(sw.map((r) => r.url), ['https://swtchenergy.com/blog/news/a']));
+ok('SWTCH page reader skips off-topic "uncategorized" posts', () => assert.deepEqual(parsePage('<a href="/blog/uncategorized/why-a-live-table-replay-keeps-the-dealer-in-frame/">Why a Live Table Replay Keeps the Dealer in Frame</a><a href="/blog/news/groupe-denux-installs-400-swtch-ev-chargers/">Groupe Denux Installs 400+ SWTCH EV Chargers</a>', 'https://swtchenergy.com/blog/', '^/blog/(news|ev-insights|technology-spotlight|incentives|case-studies)/[a-z0-9-]+$').map((i) => i.title), ['Groupe Denux Installs 400+ SWTCH EV Chargers']));
+
+const lawEv = prepareItems({ id: 'lash', homepage: 'https://www.lashcondolaw.com', category: 'governance', filter: 'all' }, [
+  { title: 'EV Charging Requests Under the Condominium Act: What Boards Must Do', link: 'https://www.lashcondolaw.com/ev', date: now - 1000, summary: '' },
+  { title: 'Tie votes in board elections', link: 'https://www.lashcondolaw.com/tie2', date: now - 1000, summary: '' }], now);
+ok('EV headlines from any source go to the EV Charging topic', () => assert.deepEqual(lawEv.map((r) => r.category), ['ev', 'governance']));
+ok('EV sources file into EV Charging', () => assert.ok(ea.every((r) => r.category === 'ev')));
+
 console.log('Tighter filter');
 const cu = { category: 'insurance', filter: 'condo' };
 ok('drops a company AGM story', () => assert.equal(assess({ title: 'Stronger Together: ServiceMaster Restore Showcases National CAT Response at 2026 AGM', summary: '' }, cu).keep, false));
