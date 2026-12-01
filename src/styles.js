@@ -133,12 +133,19 @@ footer nav{display:flex;gap:24px;flex-wrap:wrap}
   main{padding:18px 0 96px}
   .lead .cover,.lead .body{padding-left:22px;padding-right:22px}
   .home .lead-row,.home .latest{display:none}
-  .swipe{display:block;height:calc(100svh - 300px);min-height:420px;overflow-y:auto;scroll-snap-type:y mandatory;margin:0 -4px 12px;scrollbar-width:none}
+  .home>.head .meta{display:none}
+  .home>.head{margin-bottom:12px}
+  /* fills the space between the heading and the bottom menu */
+  .swipe{display:block;height:calc(100svh - 262px);min-height:270px;overflow-y:auto;scroll-snap-type:y mandatory;margin:0 -4px 12px;scrollbar-width:none}
   .swipe::-webkit-scrollbar{display:none}
   .slide{scroll-snap-align:start;height:100%;padding:4px 4px 12px}
-  .slide article{height:100%;border-radius:20px;color:#fff;padding:22px;display:flex;flex-direction:column;justify-content:space-between;gap:14px}
-  .slide h2{font-size:clamp(24px,7.4vw,32px);line-height:1.12}
-  .slide p{margin:0;font-size:15px;color:rgba(255,255,255,.88)}
+  .slide article{height:100%;border-radius:20px;color:#fff;padding:18px 18px 16px;display:flex;flex-direction:column;justify-content:space-between;gap:14px}
+  .slide .s-top,.slide .s-bot{flex:none}
+  /* The text area takes the space that is left and trims long text, so the Read button always stays on the card */
+  .slide .mid{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start;gap:10px;padding-top:6px}
+  .slide h2{font-size:clamp(21px,6.2vw,28px);line-height:1.15;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;flex:none}
+  .slide h2 a{color:#fff}
+  .slide p{margin:0;font-size:15px;color:rgba(255,255,255,.88);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;flex:0 1 auto;min-height:0}
   .slide .read{flex:1;height:48px;background:#fff;color:var(--ink);border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-weight:600}
   .slide .icon{background:transparent;color:#fff;border-color:rgba(255,255,255,.5);width:48px;height:48px}
   .hint{text-align:center;font-size:12px;color:var(--muted);margin-bottom:24px}
@@ -146,5 +153,7 @@ footer nav{display:flex;gap:24px;flex-wrap:wrap}
   .tabbar a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;font-size:11px;color:var(--muted)}
   .tabbar a.on{color:var(--accent);font-weight:600}
 }
+@media (max-width:720px) and (max-height:700px){.slide h2{-webkit-line-clamp:3}.slide p{-webkit-line-clamp:2}}
+@media (max-width:720px) and (max-height:600px){.slide p{display:none}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 `;

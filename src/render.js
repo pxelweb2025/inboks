@@ -191,13 +191,13 @@ function leadBlock(s, now, i = 0, total = 1) {
 function slide(s, i, total, now) {
   const c = CATEGORY[s.category] || CATEGORIES[0];
   return `<div class="slide"><article class="${s.image ? 'has-pic' : ''}" style="background:${c.color}">${pic(s, 'bg', i === 0)}
-  <div class="row" style="justify-content:space-between"><span class="pill">${esc(c.short)}</span><span style="font-size:12px">${i + 1} of ${total}</span></div>
-  <div style="display:flex;flex-direction:column;gap:12px">
+  <div class="row s-top" style="justify-content:space-between"><span class="pill">${esc(c.short)}</span><span style="font-size:12px">${i + 1} of ${total}</span></div>
+  <div class="mid">
     <span style="font-size:13px;opacity:.9">${esc(s.source_name)} · ${niceDate(s.published, now)}${s.corporate ? ' · Company announcement' : ''}</span>
-    <h2>${esc(s.title)}</h2>
+    <h2><a ${out(s)}>${esc(s.title)}</a></h2>
     ${s.summary ? `<p>${esc(s.summary)}</p>` : ''}
   </div>
-  <div class="row" style="flex-wrap:nowrap"><a class="read" ${out(s)}>Read story</a>${saveBtn(s, 'icon')}${shareBtn(s)}</div>
+  <div class="row s-bot" style="flex-wrap:nowrap"><a class="read" ${out(s)}>Read story</a>${saveBtn(s, 'icon')}${shareBtn(s)}</div>
 </article></div>`;
 }
 
