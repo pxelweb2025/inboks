@@ -42,6 +42,8 @@ export const ENERGY_WORDS = ['energy efficiency', 'energy efficient', 'energy sa
   'smart building', 'hot water', 'domestic hot water', 'decarbonization', 'decarbonize', 'electrification', 'insulation',
   'building envelope', 'windows', 'energy benchmarking', 'demand response', 'high-rise', 'multi-unit', 'condo', 'condominium'];
 export const SOLAR_WORDS = ['solar', 'rooftop', 'net metering', 'battery storage', 'distributed energy', 'microgrid'];
+// EV Charging: stories from general companies must be about EV charging
+export const EV_WORDS = ['ev', 'evs', 'electric vehicle', 'electric vehicles', 'ev charging', 'ev charger', 'ev chargers', 'evems', 'evse', 'charging station', 'charging stations'];
 // Real Estate topic: keep only stories about condos
 export const CONDO_MARKET = ['condo', 'condos', 'condominium', 'condominiums', 'high-rise', 'highrise', 'pre-construction', 'presale', 'presales'];
 export const CANADA_WORDS = ['canada', 'canadian', 'ontario', 'toronto', 'ottawa', 'gta', 'condo', 'condominium'];
@@ -170,6 +172,14 @@ export const SOURCES = [
     { feed: 'https://www.plugndrive.ca/feed/', require: MURB_WORDS }),
   S('swtch', 'SWTCH Energy', 'https://swtchenergy.com', 'ev', 'all',
     { corporate: 1, require: CANADA_WORDS, feed: 'https://swtchenergy.com/feed/' }),
+  S('flo', 'FLO', 'https://www.flo.com', 'ev', 'all',
+    { corporate: 1, require: CANADA_WORDS, feed: 'https://www.flo.com/feed/' }),
+  S('metroev', 'metroEV', 'https://www.metroev.ca', 'ev', 'all',
+    { corporate: 1, page: { url: 'https://www.metroev.ca/blog', match: '^/blog/[a-z0-9-]+$' } }),
+  S('enercare', 'Enercare', 'https://www.enercare.ca', 'ev', 'all',
+    { corporate: 1, feed: 'https://www.enercare.ca/feed/', require: EV_WORDS }),
+  S('unitedchargers', 'United Chargers (Grizzl-E)', 'https://unitedchargers.com', 'ev', 'all',
+    { corporate: 1, require: CANADA_WORDS }),
 
   // 6. New developments and construction
   S('urbantoronto', 'UrbanToronto', 'https://urbantoronto.ca', 'development', 'topic'),

@@ -346,6 +346,11 @@ sqlite.prepare(`INSERT INTO stories (url,title,title_key,summary,source_id,categ
 await reassess(env.DB, now + 3);
 ok('stories filed under Market move to Real Estate', () => assert.equal(sqlite.prepare("SELECT category FROM stories WHERE url='https://trreb.ca/q3'").get().category, 'real-estate'));
 
+console.log('More EV sources');
+ok('Enercare keeps only EV stories', () => { assert.equal(assess({ title: 'Water Heater Maintenance: 5 Simple Steps', summary: '' }, src('enercare')).keep, false); assert.equal(assess({ title: 'Supercharge your Buildings with an EV Energy Management System', summary: '' }, src('enercare')).keep, true); });
+const mev = parsePage('<main><a href="/blog/condo-ev-charger-provider-guide"><h3>What to Look for in a Condo EV Charger Provider</h3></a><div>Oct 08, 2026</div><a href="/blog/condo-ev-charging-billing-software"><h3>How Does an EV Charging Billing Software Work in a Condo?</h3></a><div>Sep 29, 2026</div></main>', 'https://www.metroev.ca/blog', src('metroev').page.match);
+ok('metroEV blog posts are read', () => { assert.equal(mev.length, 2); assert.match(mev[0].title, /Condo EV Charger Provider/); });
+
 console.log('Source refresh');
 sqlite.exec("INSERT OR REPLACE INTO sources (id,name,homepage,category,filter,status,last_checked) VALUES ('statcan','Old StatCan','x','real-estate','topic','error',5)");
 sqlite.prepare(`INSERT INTO stories (url,title,title_key,summary,source_id,category,published,collected,score) VALUES (?,?,?,?,?,?,?,?,?)`).run('https://news.ontario.ca/x', 'Leftover story', 'leftover', '', 'statcan', 'real-estate', now, now, 1);
