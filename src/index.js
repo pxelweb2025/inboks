@@ -55,6 +55,30 @@ export default {
         { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
     }
 
+    // Look up a YouTube channel ID from a channel, handle or video address (youtube.com only)
+    if (url.pathname === '/status/yt') {
+      const target = url.searchParams.get('u') || '';
+      let t; try { t = new URL(target); } catch { return new Response('bad url', { status: 400 }); }
+      if (!/(^|\.)youtube\.com$/.test(t.hostname)) return new Response('youtube only', { status: 400 });
+      const r = await fetch(t.toString(), { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; InboksBot/1.0; +https://inboks.ca/sources)', 'Accept-Language': 'en-CA,en' } });
+      const h = await r.text();
+      const pick = (re) => (h.match(re) || [])[1] || null;
+      const out = {
+        status: r.status,
+        channelId: pick(/"(?:externalId|channelId)":"(UC[\w-]{22})"/) || pick(/channel\/(UC[\w-]{22})/),
+        title: pick(/<meta property="og:title" content="([^"]*)"/) || pick(/<title>([^<]*)<\/title>/),
+        author: pick(/"ownerChannelName":"([^"]*)"/) || pick(/"author":"([^"]*)"/),
+      };
+      if (out.channelId) {
+        const f = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${out.channelId}`);
+        const x = await f.text();
+        out.feed = f.status;
+        out.channelName = (x.match(/<title>([^<]*)<\/title>/) || [])[1] || null;
+        out.latest = [...x.matchAll(/<entry>[\s\S]*?<title>([^<]*)<\/title>[\s\S]*?<published>([^<]*)<\/published>/g)].slice(0, 3).map((m) => `${m[2].slice(0, 10)} ${m[1]}`);
+      }
+      return new Response(JSON.stringify(out, null, 1), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+    }
+
     // Diagnose a feed source: which items does the filter keep, and why? (configured sources only)
     if (url.pathname.startsWith('/status/feed/')) {
       const fid = url.pathname.split('/')[3];
