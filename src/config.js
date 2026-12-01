@@ -253,7 +253,6 @@ export const SOURCES = [
   S('yt-condoconf', 'The Condo Conference (videos)', 'https://www.youtube.com/channel/UCdm0DLMJm6sLxSdvbkEqoPA', 'video', 'all', { channel: 'UCdm0DLMJm6sLxSdvbkEqoPA' }),
   S('yt-ccighc', 'CCI Golden Horseshoe (videos)', 'https://www.youtube.com/channel/UC5BcEEfIgOjv8AAzXGBwg5g', 'video', 'all', { channel: 'UC5BcEEfIgOjv8AAzXGBwg5g' }),
   S('yt-ccieo', 'CCI Eastern Ontario (videos)', 'https://www.youtube.com/@ccieasternontario', 'video', 'all'),
-  S('yt-tarion', 'Tarion (videos)', 'https://www.youtube.com/@TARIONofficial', 'video', 'all'),
   S('yt-gowling', 'Gowling WLG — Condo Adviser (videos)', 'https://www.youtube.com/channel/UC42ZE10ihuxVFYiuxlsSjAw', 'video', 'condo', { channel: 'UC42ZE10ihuxVFYiuxlsSjAw' }),
   S('yt-torontofire', 'Toronto Fire Services (videos)', 'https://www.youtube.com/channel/UCyUB8BDUuwOpAInYjza2ZeQ', 'video', 'all',
     { channel: 'UCyUB8BDUuwOpAInYjza2ZeQ', require: FIRE_WORDS }),
