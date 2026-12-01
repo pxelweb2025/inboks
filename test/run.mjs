@@ -352,6 +352,7 @@ ok('metroEV keeps condo posts, not house-charger guides', () => { assert.equal(a
 
 const { runOnce } = await import('../src/collect.js');
 sqlite.prepare(`INSERT INTO stories (url,title,title_key,summary,source_id,category,published,collected,score) VALUES (?,?,?,?,?,?,?,?,?)`).run('https://www.metroev.ca/blog/x', 'Wrong title', 'wrong', '', 'metroev', 'ev', now, now, 1);
+sqlite.exec("DELETE FROM meta WHERE key LIKE 'once:%'");
 await runOnce(env.DB);
 ok('one-time clean-up removes mismatched metroEV stories', () => assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM stories WHERE source_id='metroev'").get().n, 0));
 sqlite.prepare(`INSERT INTO stories (url,title,title_key,summary,source_id,category,published,collected,score) VALUES (?,?,?,?,?,?,?,?,?)`).run('https://www.metroev.ca/blog/y', 'Right title', 'right', '', 'metroev', 'ev', now, now, 1);
