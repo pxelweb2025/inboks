@@ -33,14 +33,12 @@ const I = {
   up: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>',
 };
 
-// Brand mark: a condo tower arriving in an inbox tray.
-const TOWER = '<path d="M27 8h10v4h5v30H22V12h5z" fill="#FFFFFF"/>';
-const TRAY = '<path d="M11 36h10l3 6h16l3-6h10v13a3 3 0 0 1-3 3H14a3 3 0 0 1-3-3z" fill="#2BB3A8"/>';
-const windows = (c) => `<g fill="${c}"><rect x="26" y="16" width="5" height="4" rx="1"/><rect x="33" y="16" width="5" height="4" rx="1"/><rect x="26" y="23" width="5" height="4" rx="1"/><rect x="33" y="23" width="5" height="4" rx="1"/><rect x="26" y="30" width="5" height="4" rx="1"/><rect x="33" y="30" width="5" height="4" rx="1"/></g>`;
-export const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0F1A2A"/>${TOWER}${windows('#0F1A2A')}${TRAY}</svg>`;
-const SMALL_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0F1A2A"/>${TOWER}${TRAY}</svg>`;
-const FAVICON = 'data:image/svg+xml,' + encodeURIComponent(SMALL_SVG);
-const mark = (size, bg = '#0F1A2A') => `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="${bg}"/>${TOWER}${windows(bg)}${TRAY}</svg>`;
+// Brand mark: a condo tower rising out of an open envelope, on black.
+export const LOGO_BG = '#000000';
+const markBody = (bg, win = true) => `<path d="M9 31L32 15l23 16z" fill="#1E8C83"/><path d="M27 6h10v4h5v34H22V10h5z" fill="#FFFFFF"/>${win ? `<g fill="${bg}"><rect x="26" y="12" width="5" height="4" rx="1"/><rect x="33" y="12" width="5" height="4" rx="1"/><rect x="26" y="19" width="5" height="4" rx="1"/><rect x="33" y="19" width="5" height="4" rx="1"/><rect x="26" y="26" width="5" height="4" rx="1"/><rect x="33" y="26" width="5" height="4" rx="1"/></g>` : ''}<path d="M9 31h46v20a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3z" fill="#2BB3A8"/><path d="M9.5 31.5L32 46l22.5-14.5" fill="none" stroke="${bg}" stroke-width="3" stroke-linejoin="round"/>`;
+export const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${LOGO_BG}"/>${markBody(LOGO_BG)}</svg>`;
+const FAVICON = 'data:image/svg+xml,' + encodeURIComponent(LOGO_SVG);
+const mark = (size, bg = LOGO_BG) => `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="${bg}"/>${markBody(bg)}</svg>`;
 
 const ldJson = (obj) => `<script type="application/ld+json">${JSON.stringify(obj).replace(/</g, '\\u003c')}</script>`;
 
@@ -109,7 +107,7 @@ ${extraHead}
 <footer>
   <div class="wrap">
     <div style="max-width:440px">
-      <div class="logo" style="color:#fff;font-size:22px;margin-bottom:10px;display:flex">${mark(30, '#1C2A3E')}<span>inboks<span style="color:#2BB3A8">.ca</span></span></div>
+      <div class="logo" style="color:#fff;font-size:22px;margin-bottom:10px;display:flex">${mark(30)}<span>inboks<span style="color:#2BB3A8">.ca</span></span></div>
       Headlines and short summaries link to the original publishers. Inboks does not republish full articles.
     </div>
     <nav aria-label="Site">

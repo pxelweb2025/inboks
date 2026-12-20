@@ -181,7 +181,7 @@ const png = (b64) => {
   return pngCache.get(b64);
 };
 
-export const SW_VERSION = 'v1';
+export const SW_VERSION = 'v2';
 const SW_JS = `// Inboks service worker: lets the installed app open, and shows a friendly page when offline.
 var C='inboks-${SW_VERSION}';
 var OFFLINE='<!doctype html><html lang="en-CA"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline · Inboks</title><body style="font-family:system-ui,sans-serif;margin:0;display:grid;place-items:center;min-height:100vh;background:#F6F7F9;color:#0F1A2A;text-align:center;padding:24px"><div><h1 style="font-size:22px">You are offline</h1><p>Inboks needs a connection to load the latest condo news.</p><p><a href="/" style="color:#0E7C74">Try again</a></p></div></body></html>';
@@ -207,7 +207,7 @@ function appAsset(path, env) {
       scope: '/',
       display: 'standalone',
       background_color: '#FFFFFF',
-      theme_color: '#0F1A2A',
+      theme_color: '#000000',
       lang: 'en-CA',
       categories: ['news'],
       icons: [
