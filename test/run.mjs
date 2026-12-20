@@ -161,6 +161,11 @@ ok('Toronto Fire videos: safety topics kept, staff events dropped', () => {
   assert.equal(assess({ title: 'Team Citation presentation to crews of A322 and P322', summary: 'Toronto Fire' }, tf).keep, false);
   assert.equal(assess({ title: 'Lithium-ion battery fire safety in your apartment', summary: '' }, tf).keep, true);
 });
+const { topicFor: routeTo } = await import('../src/collect.js');
+ok('CondoBusiness stories never go to Condo Law', () => {
+  assert.notEqual(routeTo('New rules for owners meetings: what boards and directors must know', 'building', 'condobiz', 'The Condominium Act changes how owners requisition meetings.'), 'governance');
+  assert.equal(routeTo('Toronto condos face higher utility costs in 2027', 'building', 'condobiz'), 'building');
+});
 console.log('Training & CPE');
 const tr = await get('/training');
 ok('training page renders', () => { assert.equal(tr.status, 200); assert.match(tr.body, /<h1>Training &amp; CPE<\/h1>/); assert.match(tr.body, /10 CPE credits/); assert.match(tr.body, /Counts for CMRAO CPE/); assert.match(tr.body, /Humber College/); });

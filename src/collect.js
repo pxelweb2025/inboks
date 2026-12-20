@@ -20,7 +20,9 @@ export function topicFor(title, category, sourceId, summary = '') {
   if (category === 'video') return category;
   if (EV_RE.test(title)) return 'ev';
   if (ROUTED.has(sourceId)) {
-    const t = bestTopic({ title, summary }, ROUTE_TOPICS);
+    // A source can be kept out of some topics (e.g. CondoBusiness never goes to Condo Law)
+    const skip = BY_ID[sourceId]?.notTopics;
+    const t = bestTopic({ title, summary }, skip ? ROUTE_TOPICS.filter((x) => !skip.includes(x)) : ROUTE_TOPICS);
     // Real Estate is for the condo market only
     if (t === 'real-estate' && !CONDO_MARKET_RE.test(`${title} ${summary}`)) return category;
     return t || category;
@@ -88,6 +90,8 @@ const ONCE = [
   ['metroev-page-cleanup', "DELETE FROM stories WHERE source_id = 'metroev'"],
   // Look again for a photo inside articles that had no share picture
   ['recheck-pictures-1', "UPDATE stories SET image = NULL WHERE image = ''"],
+  // CondoBusiness no longer files stories under Condo Law
+  ['condobiz-out-of-condo-law', "UPDATE stories SET category = 'building' WHERE source_id = 'condobiz' AND category = 'governance'"],
 ];
 export async function runOnce(db) {
   for (const [key, sql] of ONCE) {

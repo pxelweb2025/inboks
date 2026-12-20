@@ -130,7 +130,7 @@ export const SOURCES = [
     { page: { url: 'https://ccihuronia.com/news#v2', match: '^/news/view/[a-z0-9-]+$' } }),
   S('ccilon', 'CCI London', 'https://ccilondon.ca', 'governance', 'all',
     { disabled: 'The chapter news page only lists old event and sponsorship notices (last post 2024). Its podcast is covered by Condos Unplugged videos.' }),
-  S('condobiz', 'CondoBusiness (REMI Network)', 'https://www.reminetwork.com/condobusiness/', 'governance', 'all'),
+  S('condobiz', 'CondoBusiness (REMI Network)', 'https://www.reminetwork.com/condobusiness/', 'building', 'all', { notTopics: ['governance'] }),
   S('cpm', 'Canadian Property Management', 'https://www.reminetwork.com/canadian-property-management/', 'building', 'topic'),
   S('cfmd', 'Canadian Facility Management & Design', 'https://www.reminetwork.com/canadian-facility-management-design/', 'building', 'topic'),
   S('fcm', 'Facility Cleaning & Maintenance', 'https://www.reminetwork.com/facility-cleaning-maintenance/', 'building', 'condo'),
