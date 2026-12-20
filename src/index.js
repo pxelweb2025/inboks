@@ -202,7 +202,7 @@ function appAsset(path, env) {
       id: '/',
       name: `${env.SITE_NAME} — Ontario condo news`,
       short_name: env.SITE_NAME,
-      description: 'Ontario condominium news, in one place.',
+      description: 'Ontario Condominium News in One Place',
       start_url: '/?source=app',
       scope: '/',
       display: 'standalone',

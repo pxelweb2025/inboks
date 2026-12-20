@@ -89,7 +89,7 @@ ${extraHead}
   <div class="wrap">
     <div class="bar">
       <a class="logo" href="/" aria-label="${esc(env.SITE_NAME)} home">${mark(36)}<span class="wm">inboks<span>.ca</span></span></a>
-      <span class="tag">Ontario condominium news, in one place</span>
+      <span class="tag">Ontario Condominium News in One Place</span>
       <span class="grow"></span>
       <form class="search" action="/search" role="search">
         ${I.search}<label class="sr" for="q">Search stories</label>

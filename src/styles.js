@@ -24,9 +24,11 @@ h1,h2,h3{font-family:"Space Grotesk",Inter,system-ui,sans-serif;letter-spacing:-
 .logo{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:26px;letter-spacing:-.03em;display:inline-flex;align-items:center;gap:10px}
 .logo svg{flex:none}
 .logo .wm span{color:var(--accent)}
-.tag{font-size:17px;font-weight:500;color:var(--ink2)}
+.tag{font-size:20px;font-weight:700;letter-spacing:-.01em;color:var(--ink);white-space:nowrap}
+@media (max-width:1180px){.tag{font-size:16px}.bar{gap:14px}}
+@media (max-width:960px){.tag{display:none}}
 .grow{flex:1}
-.search{display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--soft);flex:0 1 320px}
+.search{display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--soft);flex:0 1 320px;min-width:150px}
 .search input{border:0;background:transparent;font:inherit;font-size:14px;flex:1;min-width:0;outline:none;color:var(--ink)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 20px;border-radius:999px;font-weight:600;font-size:14px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;font-family:inherit}
 .btn.dark{background:var(--solid);color:var(--on-solid);border-color:var(--solid)}
